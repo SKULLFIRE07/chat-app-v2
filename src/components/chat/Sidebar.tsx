@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { formatTimestamp, formatRelativeTime, formatShortTime } from "@/lib/formatTimestamp";
+import { formatRelativeTime, formatShortTime } from "@/lib/formatTimestamp";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CreateGroupModal } from "./CreateGroupModal";

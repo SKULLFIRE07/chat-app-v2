@@ -177,10 +177,12 @@ export function MessageList({
       const isFromMe = lastMsg?.senderId === currentUser?._id;
       if (isFromMe) {
         bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-        setShowNewMessagesButton(false);
-        userScrolledUpRef.current = false;
+        queueMicrotask(() => {
+          setShowNewMessagesButton(false);
+          userScrolledUpRef.current = false;
+        });
       } else if (userScrolledUpRef.current) {
-        setShowNewMessagesButton(true);
+        queueMicrotask(() => setShowNewMessagesButton(true));
       } else {
         bottomRef.current?.scrollIntoView({ behavior: "smooth" });
       }
@@ -406,13 +408,11 @@ function MessageBubble({
   message,
   isOwn,
   reactions,
-  conversationId,
+  // conversationId, onForward, onEditRequest passed by parent for context menu
   reactionsEnabled = false,
   isEditing = false,
   onCancelEdit,
   onContextMenu,
-  onForward,
-  onEditRequest,
 }: {
   message: {
     _id: Id<"messages">;
@@ -427,7 +427,7 @@ function MessageBubble({
   };
   isOwn: boolean;
   reactions: { emoji: string; count: number; hasReacted: boolean }[];
-  conversationId: Id<"conversations">;
+  conversationId?: Id<"conversations">;
   reactionsEnabled?: boolean;
   isEditing?: boolean;
   onCancelEdit?: () => void;

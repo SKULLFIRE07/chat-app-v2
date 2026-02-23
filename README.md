@@ -75,6 +75,10 @@ Open [http://localhost:3000](http://localhost:3000). Sign up, then open another 
 
 > **Note:** Run `npx convex dev` first to generate Convex types. The build uses stub types if you haven't run it yet; real types are generated when you connect to a Convex project.
 
+## Deploy to Vercel
+
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for step-by-step instructions to deploy on Vercel with Convex and Clerk.
+
 ## Project Structure
 
 ```
