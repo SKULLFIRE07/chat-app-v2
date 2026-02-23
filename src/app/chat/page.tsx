@@ -10,7 +10,7 @@ import { ChatArea } from "@/components/chat/ChatArea";
 import { GroupInfo } from "@/components/chat/GroupInfo";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Menu, ArrowLeft, MessageCirclePlus } from "lucide-react";
+import { Menu, ArrowLeft } from "lucide-react";
 import { formatRelativeTime } from "@/lib/formatTimestamp";
 import { cn } from "@/lib/utils";
 
@@ -111,17 +111,6 @@ export default function ChatPage() {
             </div>
           ) : (
             <EmptyChatState onStartChat={openSidebar} />
-          )}
-          {/* FAB: open sidebar / new chat on mobile */}
-          {selectedConversationId && !sidebarOpen && (
-            <Button
-              size="icon"
-              className="fixed bottom-24 right-6 z-30 size-14 rounded-full shadow-xl md:hidden animate-in fade-in-0 zoom-in-95 duration-200"
-              onClick={openSidebar}
-              aria-label="Open conversations"
-            >
-              <MessageCirclePlus className="size-6" />
-            </Button>
           )}
         </div>
       </main>

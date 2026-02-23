@@ -21,7 +21,7 @@ const CONTEXT_MENU_PADDING = 12;
 const CONTEXT_MENU_WIDTH = 240;
 const CONTEXT_MENU_HEIGHT = 220;
 const CONTEXT_MENU_OFFSET = 8;
-const SIDEBAR_WIDTH = 280;
+const SIDEBAR_WIDTH_DESKTOP = 288; // w-72 = 18rem
 
 function getMenuPositionLeftOfMessage(e: React.MouseEvent) {
   const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -30,15 +30,15 @@ function getMenuPositionLeftOfMessage(e: React.MouseEvent) {
   const y = rect.top + rect.height / 2 - CONTEXT_MENU_HEIGHT / 2;
   const xLeft = rect.left - CONTEXT_MENU_WIDTH - CONTEXT_MENU_OFFSET;
   const xRight = rect.right + CONTEXT_MENU_OFFSET;
-  // Prefer left of message; if that would overlap sidebar, show to the right instead
+  const minX = vw >= 768 ? SIDEBAR_WIDTH_DESKTOP : CONTEXT_MENU_PADDING;
+  // Prefer left of message; if that would overlap sidebar (desktop), show to the right instead
   let x =
-    xLeft >= SIDEBAR_WIDTH
+    xLeft >= minX
       ? xLeft
       : xRight + CONTEXT_MENU_WIDTH <= vw - CONTEXT_MENU_PADDING
         ? xRight
         : xLeft;
-  // Never overlap sidebar: keep menu in chat area only
-  x = Math.max(SIDEBAR_WIDTH, Math.min(x, vw - CONTEXT_MENU_WIDTH - CONTEXT_MENU_PADDING));
+  x = Math.max(minX, Math.min(x, vw - CONTEXT_MENU_WIDTH - CONTEXT_MENU_PADDING));
   return {
     x,
     y: Math.max(CONTEXT_MENU_PADDING, Math.min(y, vh - CONTEXT_MENU_HEIGHT - CONTEXT_MENU_PADDING)),
@@ -654,7 +654,7 @@ function MessageBubble({
             </p>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-1">
+        <div className={cn("flex flex-wrap items-center gap-1", isOwn && "justify-end")}>
           {reactionsEnabled && reactions.length > 0 && (
             <div className="flex flex-wrap gap-1">
               {reactions.map((r) => (
