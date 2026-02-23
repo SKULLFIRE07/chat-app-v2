@@ -2,10 +2,13 @@ import { v } from "convex/values";
 import { mutation } from "./_generated/server";
 
 /**
- * Mark conversation as read (clear unread count) when user opens it.
+ * Mark conversation as read (clear unread count). Optionally set lastReadMessageId for read receipts.
  */
 export const markAsRead = mutation({
-  args: { conversationId: v.id("conversations") },
+  args: {
+    conversationId: v.id("conversations"),
+    lastReadMessageId: v.optional(v.id("messages")),
+  },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
@@ -23,11 +26,12 @@ export const markAsRead = mutation({
       )
       .unique();
 
-    if (p && p.unreadCount > 0) {
-      await ctx.db.patch(p._id, {
-        unreadCount: 0,
-        lastReadAt: Date.now(),
-      });
+    if (p) {
+      const updates: { unreadCount?: number; lastReadAt?: number; lastReadMessageId?: typeof args.lastReadMessageId } = {};
+      if (p.unreadCount > 0) updates.unreadCount = 0;
+      updates.lastReadAt = Date.now();
+      if (args.lastReadMessageId) updates.lastReadMessageId = args.lastReadMessageId;
+      await ctx.db.patch(p._id, updates);
     }
   },
 });

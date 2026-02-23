@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { formatTimestamp } from "@/lib/formatTimestamp";
+import { formatTimestamp, formatRelativeTime } from "@/lib/formatTimestamp";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CreateGroupModal } from "./CreateGroupModal";
@@ -32,6 +32,7 @@ export function Sidebar({
     api.conversations.getOrCreateConversation
   );
   const onlineUserIds = useQuery(api.presence.getOnlineUserIds) ?? [];
+  const presenceMap = useQuery(api.presence.getPresenceMap) ?? {};
 
   const filteredUsers = useMemo(() => {
     if (!users) return [];
@@ -120,6 +121,9 @@ export function Sidebar({
                   isSelected={selectedConversationId === c.conversationId}
                   onClick={() => handleSelectConversation(c.conversationId)}
                   isOnline={!c.isGroup && onlineUserIds.includes(c.otherUser._id as Id<"users">)}
+                  lastSeenAt={
+                    !c.isGroup ? presenceMap[c.otherUser._id as string]?.lastSeenAt : undefined
+                  }
                 />
               ))}
             </>
@@ -139,6 +143,7 @@ export function Sidebar({
                 key={u._id}
                 user={u}
                 isOnline={onlineUserIds.includes(u._id)}
+                lastSeenAt={presenceMap[u._id]?.lastSeenAt}
                 onClick={() => handleSelectUser(u._id)}
               />
             ))
@@ -159,6 +164,7 @@ function ConversationItem({
   isSelected,
   onClick,
   isOnline,
+  lastSeenAt,
 }: {
   name: string;
   isGroup?: boolean;
@@ -169,6 +175,7 @@ function ConversationItem({
   isSelected: boolean;
   onClick: () => void;
   isOnline: boolean;
+  lastSeenAt?: number;
 }) {
   return (
     <button
@@ -208,8 +215,8 @@ function ConversationItem({
           )}
         </div>
         <div className="flex items-center justify-between gap-1">
-          <span className="truncate text-sm text-muted-foreground">
-            {lastMessage?.content ?? "No messages yet"}
+          <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+            {lastMessage?.content ?? (isOnline ? "Online" : lastSeenAt ? `Last seen ${formatRelativeTime(lastSeenAt)}` : "No messages yet")}
           </span>
           {unreadCount > 0 && (
             <Badge variant="default" className="h-5 min-w-5 px-1.5 text-xs">
@@ -225,10 +232,12 @@ function ConversationItem({
 function UserItem({
   user,
   isOnline,
+  lastSeenAt,
   onClick,
 }: {
   user: { _id: Id<"users">; name: string; imageUrl?: string };
   isOnline: boolean;
+  lastSeenAt?: number;
   onClick: () => void;
 }) {
   return (
@@ -249,7 +258,14 @@ function UserItem({
           />
         )}
       </div>
-      <span className="truncate font-medium">{user.name}</span>
+      <div className="min-w-0 flex-1">
+        <span className="truncate font-medium">{user.name}</span>
+        {!isOnline && lastSeenAt !== undefined && (
+          <span className="block truncate text-xs text-muted-foreground">
+            Last seen {formatRelativeTime(lastSeenAt)}
+          </span>
+        )}
+      </div>
     </button>
   );
 }

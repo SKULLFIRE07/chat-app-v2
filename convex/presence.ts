@@ -40,6 +40,9 @@ export const updatePresence = mutation({
   },
 });
 
+/** Consider user online if last seen within this */
+export const ONLINE_THRESHOLD_MS = OFFLINE_THRESHOLD_MS;
+
 /**
  * Get online user IDs (last seen within threshold).
  */
@@ -52,5 +55,27 @@ export const getOnlineUserIds = query({
       .withIndex("by_last_seen", (q) => q.gte("lastSeenAt", cutoff))
       .collect();
     return presences.map((p) => p.userId);
+  },
+});
+
+/**
+ * Get presence map: userId -> { online, lastSeenAt } for last seen status.
+ */
+export const getPresenceMap = query({
+  args: {},
+  handler: async (ctx) => {
+    const cutoff = Date.now() - OFFLINE_THRESHOLD_MS;
+    const presences = await ctx.db.query("presence").collect();
+    const result: Record<
+      string,
+      { online: boolean; lastSeenAt: number }
+    > = {};
+    for (const p of presences) {
+      result[p.userId] = {
+        online: p.lastSeenAt >= cutoff,
+        lastSeenAt: p.lastSeenAt,
+      };
+    }
+    return result;
   },
 });
