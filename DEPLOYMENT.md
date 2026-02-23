@@ -154,3 +154,5 @@ Use your **dev** Convex URL for local dev (`npx convex dev` output).
 - [ ] Vercel: 3 env vars set
 - [ ] Clerk: Vercel URLs added to allowed redirects
 - [ ] Deploy on Vercel and test sign-in/sign-up
+
+<!-- trigger redeploy -->
