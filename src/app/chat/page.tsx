@@ -8,7 +8,6 @@ import { UserButton } from "@clerk/nextjs";
 import { Sidebar } from "@/components/chat/Sidebar";
 import { ChatArea } from "@/components/chat/ChatArea";
 import { GroupInfo } from "@/components/chat/GroupInfo";
-import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Menu, ArrowLeft } from "lucide-react";
 import { formatRelativeTime } from "@/lib/formatTimestamp";
@@ -36,79 +35,87 @@ export default function ChatPage() {
   }, [openSidebar, closeSidebar]);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-muted/30">
-      {/* Mobile: overlay sidebar */}
+    <div className="flex h-screen overflow-hidden bg-background">
+      {/* Mobile overlay */}
       <div
-        className={`fixed inset-0 z-40 bg-background/80 backdrop-blur-sm md:hidden ${sidebarOpen ? "block" : "hidden"}`}
-        onClick={() => setSidebarOpen(false)}
+        className={cn(
+          "fixed inset-0 z-40 bg-black/30 md:hidden transition-opacity duration-200",
+          sidebarOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+        )}
+        onClick={closeSidebar}
         aria-hidden
       />
 
+      {/* Sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 w-72 border-r border-border/80 bg-background shadow-xl transition-transform duration-300 ease-out md:relative md:z-auto md:shadow-lg",
+          "fixed inset-y-0 left-0 z-50 w-80 border-r border-border bg-sidebar transition-transform duration-200 ease-out md:relative md:z-auto",
           sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         )}
       >
         <Sidebar
           selectedConversationId={selectedConversationId}
           onSelectConversation={setSelectedConversationId}
-          onCloseSidebar={() => setSidebarOpen(false)}
+          onCloseSidebar={closeSidebar}
         />
       </aside>
 
+      {/* Main content */}
       <main className="flex flex-1 flex-col min-w-0">
-        {/* Header: back (mobile) | menu toggle | chat title | user */}
-        <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border/80 bg-background/95 px-4 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/80">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="md:hidden"
-            onClick={() => setSidebarOpen(true)}
+        {/* Chat header */}
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-3">
+          {/* Mobile menu button */}
+          <button
+            type="button"
+            className="flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted md:hidden"
+            onClick={openSidebar}
             aria-label="Open sidebar"
           >
             <Menu className="size-5" />
-          </Button>
+          </button>
 
           {selectedConversationId ? (
             <>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="md:hidden"
+              {/* Mobile back button */}
+              <button
+                type="button"
+                className="flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted md:hidden"
                 onClick={() => setSelectedConversationId(null)}
                 aria-label="Back to list"
               >
                 <ArrowLeft className="size-5" />
-              </Button>
-              <div className="flex flex-1 items-center gap-1 min-w-0">
-                <ChatHeader
-                  conversationId={selectedConversationId}
-                  onLeaveGroup={() => setSelectedConversationId(null)}
-                />
-              </div>
+              </button>
+              <ChatHeader
+                conversationId={selectedConversationId}
+                onLeaveGroup={() => setSelectedConversationId(null)}
+              />
             </>
           ) : (
-            <div className="flex flex-1 flex-col gap-0.5">
-              <span className="text-muted-foreground">Select a conversation</span>
-              <span className="text-[10px] text-muted-foreground/70 hidden sm:inline">
-                Ctrl+K to search · Esc to close
+            <div className="flex flex-1 items-center gap-3 px-2">
+              <div className="flex size-9 items-center justify-center">
+                <svg className="size-6 text-primary" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/>
+                </svg>
+              </div>
+              <span className="text-sm text-muted-foreground">
+                Select a chat to start messaging
               </span>
             </div>
           )}
 
-          <ThemeToggle className="shrink-0" />
-          <UserButton afterSignOutUrl="/" />
+          <div className="ml-auto flex items-center gap-1">
+            <ThemeToggle className="shrink-0" />
+            <UserButton afterSignOutUrl="/" />
+          </div>
         </header>
 
+        {/* Chat content */}
         <div className="relative flex-1 overflow-hidden">
           {selectedConversationId ? (
-            <div className="h-full animate-in fade-in-0 duration-300">
-              <ChatArea
-                conversationId={selectedConversationId}
-                onBack={() => setSelectedConversationId(null)}
-              />
-            </div>
+            <ChatArea
+              conversationId={selectedConversationId}
+              onBack={() => setSelectedConversationId(null)}
+            />
           ) : (
             <EmptyChatState onStartChat={openSidebar} />
           )}
@@ -139,29 +146,38 @@ function ChatHeader({
   );
   const otherUserId = conversation.otherUser?._id as string | undefined;
   const presence = otherUserId ? presenceMap[otherUserId] : undefined;
+
   const statusText = othersTyping.length > 0
-    ? `${othersTyping.map((u: { name: string }) => u.name).join(", ")} ${othersTyping.length === 1 ? "is" : "are"} typing...`
+    ? `${othersTyping.map((u: { name: string }) => u.name).join(", ")} typing...`
     : conversation.isGroup
       ? `${conversation.memberCount} members`
       : presence?.online
-        ? "Online"
+        ? "Active now"
         : presence?.lastSeenAt
           ? `Last seen ${formatRelativeTime(presence.lastSeenAt)}`
-          : `${conversation.memberCount} members`;
+          : "";
 
   return (
-    <>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 truncate">
-        <span className="truncate text-base font-semibold">{conversation.name}</span>
-        <span
-          className={cn(
-            "truncate text-xs",
-            othersTyping.length > 0 ? "text-primary" : "text-muted-foreground"
+    <div className="flex flex-1 items-center gap-3 min-w-0">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <h2 className="truncate text-sm font-medium text-foreground">
+            {conversation.name}
+          </h2>
+          {!conversation.isGroup && presence?.online && (
+            <span className="size-2 rounded-full bg-google-green" />
           )}
-        >
-          {statusText}
-        </span>
+        </div>
+        {statusText && (
+          <p className={cn(
+            "truncate text-xs",
+            othersTyping.length > 0 ? "text-primary font-medium" : "text-muted-foreground"
+          )}>
+            {statusText}
+          </p>
+        )}
       </div>
+
       {conversation.isGroup && (
         <GroupInfo
           conversationId={conversationId}
@@ -169,30 +185,38 @@ function ChatHeader({
           onLeaveSuccess={onLeaveGroup}
         />
       )}
-    </>
+    </div>
   );
 }
 
 function EmptyChatState({ onStartChat }: { onStartChat: () => void }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-10 p-12 text-center">
-      <div className="rounded-2xl bg-gradient-to-br from-primary/10 via-muted/50 to-primary/5 p-12 shadow-lg ring-1 ring-border/50 transition-transform hover:scale-[1.02]">
-        <div className="mx-auto mb-4 flex size-20 items-center justify-center rounded-2xl bg-primary/10">
-          <svg className="size-10 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} aria-hidden>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
-          </svg>
-        </div>
-        <h2 className="text-2xl font-bold tracking-tight">Welcome to Chat</h2>
-        <p className="mt-2 max-w-sm text-muted-foreground">
-          Choose a contact from the sidebar or start a new group chat to begin
+    <div className="flex h-full flex-col items-center justify-center gap-6 p-8 text-center">
+      {/* Google Chat-style illustration */}
+      <div className="rounded-full bg-accent p-8">
+        <svg className="size-16 text-primary" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/>
+          <path d="M7 9h10v2H7zm0-3h10v2H7zm0 6h7v2H7z" opacity="0.3"/>
+        </svg>
+      </div>
+      <div className="max-w-sm space-y-2">
+        <h2 className="text-xl font-normal text-foreground">
+          Welcome to Google Chat
+        </h2>
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          Send messages, share files, and collaborate with people. Select a conversation from the sidebar or start a new one.
         </p>
       </div>
-      <div className="flex flex-col gap-2 text-sm text-muted-foreground">
-        <p>Try searching for a user or browse recent conversations</p>
-        <Button variant="outline" size="lg" onClick={onStartChat} className="rounded-full shadow-md md:hidden">
-          Open conversations
-        </Button>
-      </div>
+      <button
+        type="button"
+        onClick={onStartChat}
+        className="rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-google-blue-hover md:hidden"
+      >
+        Start a chat
+      </button>
+      <p className="text-xs text-muted-foreground">
+        Press <kbd className="rounded bg-muted px-1.5 py-0.5 text-xs font-mono">Ctrl+K</kbd> to search
+      </p>
     </div>
   );
 }

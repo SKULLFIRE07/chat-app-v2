@@ -58,44 +58,43 @@ export function GroupInfo({
           <Info className="size-5" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md" showCloseButton>
+      <DialogContent className="sm:max-w-sm" showCloseButton>
         <DialogHeader>
-          <DialogTitle>{conversationName}</DialogTitle>
-          <p className="text-sm text-muted-foreground">
+          <DialogTitle className="text-base font-medium">{conversationName}</DialogTitle>
+          <p className="text-xs text-muted-foreground">
             {members?.length ?? 0} member{(members?.length ?? 0) !== 1 ? "s" : ""}
           </p>
         </DialogHeader>
-        <div className="max-h-64 overflow-y-auto rounded-lg border border-border/80 p-2">
-          <div className="flex flex-col gap-1">
+        <div className="max-h-64 overflow-y-auto rounded-lg border border-border p-1">
+          <div className="flex flex-col">
             {members?.map((m) => (
               <div
                 key={m._id}
-                className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-muted/50"
+                className="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-muted/50"
               >
-                <Avatar size="sm" className="size-10 shrink-0">
+                <Avatar className="size-8 shrink-0">
                   <AvatarImage src={m.imageUrl} alt={m.name} />
-                  <AvatarFallback className="text-sm">
+                  <AvatarFallback className="bg-primary/10 text-xs font-medium text-primary">
                     {m.name?.slice(0, 2).toUpperCase() ?? "?"}
                   </AvatarFallback>
                 </Avatar>
-                <span className="truncate font-medium">{m.name}</span>
+                <span className="truncate text-sm font-medium">{m.name}</span>
                 {m._id === currentUser?._id && (
-                  <span className="ml-auto text-xs text-muted-foreground">You</span>
+                  <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">You</span>
                 )}
               </div>
             ))}
           </div>
         </div>
-        <div className="border-t border-border/80 pt-4">
-          <Button
-            variant="destructive"
-            size="sm"
-            className="w-full"
+        <div className="border-t border-border pt-3">
+          <button
+            type="button"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-destructive/30 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/5"
             onClick={handleLeave}
           >
-            <LogOut className="mr-2 size-4" />
+            <LogOut className="size-4" />
             Leave group
-          </Button>
+          </button>
         </div>
       </DialogContent>
     </Dialog>

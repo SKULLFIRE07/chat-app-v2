@@ -72,35 +72,42 @@ export function CreateGroupModal({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="w-full justify-start gap-2">
-          <Users className="size-4" />
+        <button
+          type="button"
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-primary transition-colors hover:bg-accent"
+        >
+          <div className="flex size-8 items-center justify-center rounded-full bg-primary/10">
+            <Users className="size-4 text-primary" />
+          </div>
           New group
-        </Button>
+        </button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Create group chat</DialogTitle>
+          <DialogTitle className="text-base font-medium">Create a group</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="text-sm font-medium">Group name</label>
+            <label className="text-xs font-medium text-muted-foreground">Group name</label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Team Alpha"
-              className="mt-1"
+              className="mt-1 rounded-lg"
             />
           </div>
           <div>
-            <label className="text-sm font-medium">Members</label>
-            <div className="mt-2 max-h-48 space-y-2 overflow-y-auto">
+            <label className="text-xs font-medium text-muted-foreground">
+              Add members {selectedIds.size > 0 && `(${selectedIds.size} selected)`}
+            </label>
+            <div className="mt-2 max-h-48 space-y-0.5 overflow-y-auto rounded-lg border border-border p-1">
               {users.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No other users yet</p>
+                <p className="py-4 text-center text-sm text-muted-foreground">No other users yet</p>
               ) : (
                 users.map((u) => (
                   <label
                     key={u._id}
-                    className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-accent"
+                    className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 transition-colors hover:bg-muted"
                   >
                     <Checkbox
                       checked={selectedIds.has(u._id)}
@@ -113,11 +120,14 @@ export function CreateGroupModal({
             </div>
           </div>
           {error && (
-            <p className="text-sm text-destructive">{error}</p>
+            <p className="text-xs text-destructive">{error}</p>
           )}
-          <Button type="submit" className="w-full">
+          <button
+            type="submit"
+            className="w-full rounded-lg bg-primary py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-google-blue-hover"
+          >
             Create group
-          </Button>
+          </button>
         </form>
       </DialogContent>
     </Dialog>

@@ -53,15 +53,17 @@ export function ForwardModal({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-sm rounded-2xl border-border/80 shadow-xl">
+      <DialogContent className="max-w-sm rounded-xl border-border">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold">Forward to</DialogTitle>
+          <DialogTitle className="text-base font-medium">Forward message</DialogTitle>
         </DialogHeader>
-        <p className="line-clamp-2 rounded-lg bg-muted/50 px-4 py-3 text-sm italic text-muted-foreground">
-          &quot;{messageContent}&quot;
-        </p>
+        <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
+          <p className="line-clamp-2 text-sm text-muted-foreground">
+            &ldquo;{messageContent}&rdquo;
+          </p>
+        </div>
         <ScrollArea className="max-h-64">
-          <div className="space-y-1 pr-4">
+          <div className="space-y-0.5">
             {targetConversations.map(
               (c: {
                 conversationId: Id<"conversations">;
@@ -72,20 +74,22 @@ export function ForwardModal({
                   key={c.conversationId}
                   type="button"
                   onClick={() => handleSelect(c.conversationId)}
-                  className="flex w-full items-center gap-4 rounded-xl px-4 py-3 text-left transition-all hover:bg-accent"
+                  className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-muted"
                 >
-                  <Avatar size="sm" className="size-10 border-2 border-background shadow-sm">
+                  <Avatar className="size-8">
                     <AvatarImage src={c.otherUser?.imageUrl} />
-                    <AvatarFallback className="text-sm font-medium">{c.name.slice(0, 2).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback className="bg-primary/10 text-xs font-medium text-primary">
+                      {c.name.slice(0, 2).toUpperCase()}
+                    </AvatarFallback>
                   </Avatar>
-                  <span className="truncate font-medium">{c.name}</span>
+                  <span className="truncate text-sm font-medium">{c.name}</span>
                 </button>
               )
             )}
           </div>
         </ScrollArea>
         {targetConversations.length === 0 && (
-          <p className="rounded-xl bg-muted/30 py-8 text-center text-sm text-muted-foreground">
+          <p className="rounded-lg bg-muted/30 py-8 text-center text-sm text-muted-foreground">
             No other conversations to forward to
           </p>
         )}
