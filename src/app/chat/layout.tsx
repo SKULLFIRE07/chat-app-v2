@@ -1,7 +1,7 @@
 "use client";
 
 import { Authenticated, AuthLoading, Unauthenticated } from "convex/react";
-import { SignInButton } from "@clerk/nextjs";
+import { SignInButton, useAuth } from "@clerk/nextjs";
 import { UserSync } from "@/components/chat/UserSync";
 import { PresenceSync } from "@/components/chat/PresenceSync";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ export default function ChatLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { isSignedIn } = useAuth();
+
   return (
     <>
       <AuthLoading>
@@ -19,14 +21,18 @@ export default function ChatLayout({
         </div>
       </AuthLoading>
       <Unauthenticated>
-        <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background">
+        <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-4">
           <h1 className="text-2xl font-semibold">Welcome to Chat</h1>
-          <p className="text-muted-foreground">
-            Sign in to start messaging
+          <p className="text-center text-muted-foreground">
+            {isSignedIn
+              ? "Connecting your account..."
+              : "Sign in to start messaging"}
           </p>
-          <SignInButton mode="modal">
-            <Button>Sign In</Button>
-          </SignInButton>
+          {!isSignedIn && (
+            <SignInButton mode="modal">
+              <Button>Sign In</Button>
+            </SignInButton>
+          )}
         </div>
       </Unauthenticated>
       <Authenticated>

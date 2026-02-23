@@ -130,6 +130,21 @@ Use your **dev** Convex URL for local dev (`npx convex dev` output).
 
 ---
 
+## Troubleshooting
+
+### "No auth provider found matching the given token"
+- **Cause:** Convex Production doesn't have `CLERK_JWT_ISSUER_DOMAIN` set.
+- **Fix:** Go to [Convex Dashboard](https://dashboard.convex.dev) → your project → **Settings** → **Environment Variables** → switch to **Production** → add `CLERK_JWT_ISSUER_DOMAIN` = your Clerk Issuer URL (from Clerk → JWT Templates → Convex → Issuer).
+- Redeploy Vercel after fixing.
+
+### WebSocket disconnects (code 1005)
+- Usually caused by the auth error above. Fix Convex `CLERK_JWT_ISSUER_DOMAIN` for Production.
+
+### "cannot_render_single_session_enabled"
+- Shown when SignIn is triggered but user is already signed in. Fixed by ensuring Convex auth works (see above).
+
+---
+
 ## Checklist
 
 - [ ] Clerk: JWT template named `convex`, Issuer URL copied
