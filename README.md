@@ -1,19 +1,25 @@
 # Real-time Chat App
 
-Production-ready real-time chat built with Next.js, Convex, Clerk, and Tailwind CSS.
+Production-ready real-time chat built with Next.js 16, Convex, Clerk, and Tailwind CSS.
+
+![Tech Stack](https://img.shields.io/badge/Next.js-16-black) ![Convex](https://img.shields.io/badge/Convex-Database-ff6b35) ![Clerk](https://img.shields.io/badge/Clerk-Auth-6c47ff)
 
 ## Features
 
-- **Authentication** – Clerk sign up / login / logout, user profiles stored in Convex
-- **User List & Search** – Sidebar with all users, live search filter
-- **Real-time Messaging** – Convex subscriptions for live updates
-- **Smart Timestamps** – Today (time), this year (date + time), older (date + year + time)
-- **Empty States** – No conversations, no messages, no search results
-- **Responsive Layout** – Desktop sidebar + chat; mobile list → full-screen chat with back button
-- **Online/Offline Status** – Green dot when user is active
-- **Typing Indicator** – "User is typing..." with 2s auto-stop
+- **Authentication** – Clerk sign up / login, user profiles in Convex
+- **1:1 & Group Chat** – Create groups with name and members
+- **Real-time Messaging** – Live updates with Convex subscriptions
+- **Message Reactions** – Right-click to add emojis (👍 ❤ 😂 😮 😢)
+- **Read Receipts** – Delivered ✓ and Seen ✓✓ indicators
+- **Last Seen Status** – "Last seen 5 minutes ago" in sidebar
+- **Message Search** – Search inside conversations
+- **Edit & Forward** – Edit own messages (with "Edited" label), forward to other chats
+- **Typing Indicator** – "User is typing..." with animated dots
+- **Online/Offline** – Green dot when user is active
 - **Unread Badge** – Per conversation, cleared when opened
-- **Smart Auto Scroll** – Auto scroll on new message; "New messages" button when scrolled up
+- **Day Separators** – "Today", "Yesterday" in message list
+- **Responsive Layout** – Mobile-friendly sidebar and chat
+- **Empty & Loading States** – Polished skeletons and empty states
 
 ## Tech Stack
 
@@ -21,37 +27,42 @@ Production-ready real-time chat built with Next.js, Convex, Clerk, and Tailwind 
 - **TypeScript**
 - **Convex** (database + realtime)
 - **Clerk** (authentication)
-- **Tailwind CSS + shadcn/ui**
+- **Tailwind CSS** + **shadcn/ui**
 
-## Setup
+## Getting Started
 
-### 1. Install dependencies
+### Prerequisites
+
+- Node.js 18+
+- [Clerk](https://clerk.com) account
+- [Convex](https://convex.dev) account
+
+### 1. Clone & Install
 
 ```bash
+git clone https://github.com/TusharND12/chatbot.git
+cd chatbot/chat-app
 npm install
 ```
 
 ### 2. Configure Clerk
 
-1. Create an account at [clerk.com](https://clerk.com)
-2. Create an application and copy API keys
-3. In Clerk Dashboard → JWT Templates → create **Convex** template (name must be `convex`)
-4. Copy the **Issuer URL** (Clerk Frontend API URL)
+1. Create an app at [clerk.com](https://clerk.com)
+2. Copy **Publishable Key** and **Secret Key**
+3. Go to **Configure** → **JWT Templates** → **New** → **Convex**
+4. Name it `convex` and copy the **Issuer** URL
 
 ### 3. Configure Convex
-
-1. Create an account at [convex.dev](https://convex.dev)
-2. Run:
 
 ```bash
 npx convex dev
 ```
 
-3. Follow prompts to create/link a Convex project
-4. In Convex Dashboard → Settings → Environment Variables, add:
-   - `CLERK_JWT_ISSUER_DOMAIN` = your Clerk Issuer URL
+- Log in and create/link a project
+- In [Convex Dashboard](https://dashboard.convex.dev) → **Settings** → **Environment Variables**:
+  - Add `CLERK_JWT_ISSUER_DOMAIN` = your Clerk Issuer URL (for Dev and Prod)
 
-### 4. Environment variables
+### 4. Environment Variables
 
 Create `.env.local`:
 
@@ -61,56 +72,60 @@ CLERK_SECRET_KEY=sk_test_...
 NEXT_PUBLIC_CONVEX_URL=https://xxx.convex.cloud
 ```
 
-### 5. Run the app
+(Get Convex URL from `npx convex dev` output.)
+
+### 5. Run
 
 ```bash
-# Start Convex dev server (generates types, syncs schema)
+# Terminal 1 – Convex
 npx convex dev
 
-# In another terminal, start Next.js
+# Terminal 2 – Next.js
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Sign up, then open another browser/incognito to test 1:1 chat.
-
-> **Note:** Run `npx convex dev` first to generate Convex types. The build uses stub types if you haven't run it yet; real types are generated when you connect to a Convex project.
+Open [http://localhost:3000](http://localhost:3000). Sign up and test chat in another browser/incognito.
 
 ## Deploy to Vercel
 
-See [DEPLOYMENT.md](./DEPLOYMENT.md) for step-by-step instructions to deploy on Vercel with Convex and Clerk.
+See **[DEPLOYMENT.md](./DEPLOYMENT.md)** for step-by-step instructions.
 
 ## Project Structure
 
 ```
 chat-app/
-├── convex/
-│   ├── schema.ts           # Convex schema
-│   ├── auth.config.ts      # Clerk auth config
+├── convex/              # Convex backend
+│   ├── schema.ts
+│   ├── auth.config.ts
 │   ├── users.ts
 │   ├── conversations.ts
 │   ├── messages.ts
 │   ├── presence.ts
 │   ├── typing.ts
+│   ├── reactions.ts
 │   └── conversationParticipants.ts
 ├── src/
 │   ├── app/
-│   │   ├── chat/           # Main chat UI
+│   │   ├── chat/
 │   │   ├── sign-in/
-│   │   ├── sign-up/
-│   │   └── layout.tsx
+│   │   └── sign-up/
 │   ├── components/
-│   │   ├── chat/           # Chat components
-│   │   ├── providers/
-│   │   └── ui/             # shadcn components
-│   ├── lib/
-│   └── middleware.ts
+│   │   └── chat/
+│   └── lib/
+├── DEPLOYMENT.md
 └── README.md
 ```
 
-## Optional Enhancements
+## Scripts
 
-- Soft delete messages (schema supports it)
-- Emoji reactions
-- Group chat
-- Loading skeletons
-- Error handling with retry
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start Next.js dev server |
+| `npm run build` | Production build |
+| `npm run start` | Start production server |
+| `npx convex dev` | Run Convex dev (sync schema, generate types) |
+| `npx convex deploy` | Deploy Convex to production |
+
+## License
+
+MIT
