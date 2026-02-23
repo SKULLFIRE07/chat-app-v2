@@ -10,7 +10,7 @@ import { ChatArea } from "@/components/chat/ChatArea";
 import { GroupInfo } from "@/components/chat/GroupInfo";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Menu, ArrowLeft } from "lucide-react";
+import { Menu, ArrowLeft, MessageCirclePlus } from "lucide-react";
 import { formatRelativeTime } from "@/lib/formatTimestamp";
 import { cn } from "@/lib/utils";
 
@@ -89,8 +89,11 @@ export default function ChatPage() {
               </div>
             </>
           ) : (
-            <div className="flex flex-1 items-center">
+            <div className="flex flex-1 flex-col gap-0.5">
               <span className="text-muted-foreground">Select a conversation</span>
+              <span className="text-[10px] text-muted-foreground/70 hidden sm:inline">
+                Ctrl+K to search · Esc to close
+              </span>
             </div>
           )}
 
@@ -98,7 +101,7 @@ export default function ChatPage() {
           <UserButton afterSignOutUrl="/" />
         </header>
 
-        <div className="flex-1 overflow-hidden">
+        <div className="relative flex-1 overflow-hidden">
           {selectedConversationId ? (
             <div className="h-full animate-in fade-in-0 duration-300">
               <ChatArea
@@ -108,6 +111,17 @@ export default function ChatPage() {
             </div>
           ) : (
             <EmptyChatState onStartChat={openSidebar} />
+          )}
+          {/* FAB: open sidebar / new chat on mobile */}
+          {selectedConversationId && !sidebarOpen && (
+            <Button
+              size="icon"
+              className="fixed bottom-24 right-6 z-30 size-14 rounded-full shadow-xl md:hidden animate-in fade-in-0 zoom-in-95 duration-200"
+              onClick={openSidebar}
+              aria-label="Open conversations"
+            >
+              <MessageCirclePlus className="size-6" />
+            </Button>
           )}
         </div>
       </main>

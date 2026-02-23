@@ -268,22 +268,27 @@ export const getGroupMembers = query({
       .unique();
     if (!me) return [];
 
+    const conv = await ctx.db.get(args.conversationId);
+    if (!conv) return [];
+
     const participants = await ctx.db
       .query("conversationParticipants")
       .withIndex("by_conversation", (q) => q.eq("conversationId", args.conversationId))
       .collect();
 
-    const conv = await ctx.db.get(args.conversationId);
-    const isGroup = conv?.name && participants.length > 2;
+    const isParticipant = participants.some((p) => p.userId === me._id);
+    if (!isParticipant) return [];
+
+    const isGroup = !!conv.name && participants.length > 2;
     if (!isGroup) return [];
 
-    const members = [];
+    const members: { _id: typeof me._id; name: string; imageUrl?: string }[] = [];
     for (const p of participants) {
       const u = await ctx.db.get(p.userId);
       if (u) {
         members.push({
           _id: u._id,
-          name: u.name,
+          name: u.name ?? "",
           imageUrl: u.imageUrl,
         });
       }

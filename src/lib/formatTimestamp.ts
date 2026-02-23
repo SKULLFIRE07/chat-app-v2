@@ -97,3 +97,17 @@ export function formatTimestamp(ms: number): string {
 
   return `${dateStr}, ${timeStr}`;
 }
+
+/** Full datetime for tooltips: "Mon, Jan 15, 2024 at 2:30:45 PM" */
+export function formatExactTimestamp(ms: number): string {
+  return new Date(ms).toLocaleString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  });
+}

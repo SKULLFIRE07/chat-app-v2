@@ -80,13 +80,13 @@ export function MessageInput({ conversationId }: MessageInputProps) {
   return (
     <div className="shrink-0 border-t border-border/80 bg-background px-4 py-4">
       {error && (
-        <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-destructive/10 px-4 py-2.5 text-sm text-destructive">
-          <span>{error}</span>
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive animate-in slide-in-from-bottom-2 duration-200">
+          <span>Message couldn&apos;t be sent. Check your connection and try again.</span>
           <Button
             variant="outline"
             size="sm"
             onClick={handleRetry}
-            className="shrink-0"
+            className="shrink-0 border-destructive/30 hover:bg-destructive/10"
           >
             <RotateCcw className="mr-1 size-3.5" />
             Retry

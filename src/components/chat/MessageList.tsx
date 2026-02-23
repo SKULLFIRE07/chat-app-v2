@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -8,12 +9,30 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatTimestamp, formatDayLabel } from "@/lib/formatTimestamp";
+import { formatTimestamp, formatDayLabel, formatExactTimestamp } from "@/lib/formatTimestamp";
 import { ChevronDown, Trash2, Pencil, Forward } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ForwardModal } from "./ForwardModal";
+import { FirstMessageCelebration } from "./FirstMessageCelebration";
 
 const REACTION_EMOJIS = ["👍", "❤", "😂", "😮", "😢"] as const;
+
+const CONTEXT_MENU_PADDING = 12;
+const CONTEXT_MENU_WIDTH = 240;
+const CONTEXT_MENU_HEIGHT = 220;
+const CONTEXT_MENU_OFFSET = 8;
+
+function getMenuPositionLeftOfMessage(e: React.MouseEvent) {
+  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 768;
+  const x = rect.left - CONTEXT_MENU_WIDTH - CONTEXT_MENU_OFFSET;
+  const y = rect.top + rect.height / 2 - CONTEXT_MENU_HEIGHT / 2;
+  return {
+    x: Math.max(CONTEXT_MENU_PADDING, Math.min(x, vw - CONTEXT_MENU_WIDTH - CONTEXT_MENU_PADDING)),
+    y: Math.max(CONTEXT_MENU_PADDING, Math.min(y, vh - CONTEXT_MENU_HEIGHT - CONTEXT_MENU_PADDING)),
+  };
+}
 
 function MessageContextMenu({
   x,
@@ -41,19 +60,19 @@ function MessageContextMenu({
     toggleReaction({ messageId, emoji });
     onSelect();
   };
-  return (
+  const menu = (
     <div
-      className="fixed z-50 flex min-w-[160px] flex-col gap-0 rounded-xl border border-border/80 bg-popover p-2 shadow-xl"
+      className="fixed z-[9999] flex min-w-[160px] flex-col gap-0 rounded-xl border border-border/80 bg-popover p-2 shadow-xl"
       style={{ left: x, top: y }}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="flex items-center justify-center gap-0.5">
+      <div className="flex items-center justify-center gap-1">
         {REACTION_EMOJIS.map((emoji) => (
           <button
             key={emoji}
             type="button"
             onClick={handleEmoji(emoji)}
-            className="flex size-9 items-center justify-center rounded-lg text-lg transition-colors hover:bg-muted"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-[1.25rem] leading-none transition-colors hover:bg-muted"
           >
             {emoji}
           </button>
@@ -88,6 +107,7 @@ function MessageContextMenu({
       </div>
     </div>
   );
+  return typeof document !== "undefined" ? createPortal(menu, document.body) : menu;
 }
 
 type MessageListProps = {
@@ -111,6 +131,7 @@ export function MessageList({
   const bottomRef = useRef<HTMLDivElement>(null);
   const prevMessagesLengthRef = useRef(0);
   const userScrolledUpRef = useRef(false);
+  const hasShownFirstMessageCelebrationRef = useRef(false);
   const [showNewMessagesButton, setShowNewMessagesButton] = useState(false);
   const [reactionMenu, setReactionMenu] = useState<{
     x: number;
@@ -154,6 +175,10 @@ export function MessageList({
     if (!el) return;
     el.addEventListener("scroll", handleScroll, { passive: true });
     return () => el.removeEventListener("scroll", handleScroll);
+  }, [conversationId]);
+
+  useEffect(() => {
+    hasShownFirstMessageCelebrationRef.current = false;
   }, [conversationId]);
 
   useEffect(() => {
@@ -201,22 +226,23 @@ export function MessageList({
 
   if (isLoading) {
     return (
-      <div className="flex flex-1 flex-col gap-6 p-6">
+      <div className="flex flex-1 flex-col gap-6 p-6 animate-in fade-in-0 duration-300">
         <div className="flex justify-center py-2">
-          <Skeleton className="h-5 w-24 rounded-full" />
+          <Skeleton className="h-5 w-24 rounded-full animate-pulse" />
         </div>
         {[1, 2, 3, 4, 5, 6, 7].map((i) => (
           <div
             key={i}
             className={cn(
-              "flex gap-4",
+              "flex gap-4 animate-in fade-in-0 slide-in-from-bottom-2 duration-300",
               i % 2 === 0 && "flex-row-reverse"
             )}
+            style={{ animationDelay: `${i * 50}ms`, animationFillMode: "backwards" }}
           >
-            <Skeleton className="size-10 shrink-0 rounded-full" />
+            <Skeleton className="size-10 shrink-0 rounded-full animate-pulse" />
             <div className={cn("flex flex-1 flex-col gap-2", i % 2 === 0 && "items-end")}>
-              <Skeleton className={cn("h-14 rounded-2xl", i % 2 === 0 ? "w-2/3" : "w-3/4")} />
-              <Skeleton className="h-3 w-20" />
+              <Skeleton className={cn("h-14 rounded-2xl animate-pulse", i % 2 === 0 ? "w-2/3" : "w-3/4")} />
+              <Skeleton className="h-3 w-20 animate-pulse" />
             </div>
           </div>
         ))}
@@ -229,16 +255,19 @@ export function MessageList({
   if (!messages || messages.length === 0) {
     if (!showSearchResults) {
       return (
-        <div className="flex flex-1 flex-col items-center justify-center gap-6 p-12 text-center">
-          <div className="rounded-full bg-muted p-6">
-            <svg className="size-12 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-            </svg>
+        <div className="flex flex-1 flex-col items-center justify-center gap-8 p-12 text-center animate-in fade-in-0 duration-500">
+          <div className="relative">
+            <div className="absolute inset-0 rounded-full bg-primary/5 blur-2xl" />
+            <div className="relative rounded-2xl bg-gradient-to-br from-muted to-muted/50 p-8 shadow-inner">
+              <svg className="size-16 text-primary/80" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1} aria-hidden>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
+            </div>
           </div>
-          <div className="space-y-1">
-            <p className="text-lg font-medium text-foreground">No messages yet</p>
+          <div className="space-y-2">
+            <p className="text-lg font-semibold text-foreground">No messages yet</p>
             <p className="max-w-xs text-sm text-muted-foreground">
-              Send a message below to start the conversation
+              Say hello! Type a message below to start the conversation
             </p>
           </div>
         </div>
@@ -260,6 +289,16 @@ export function MessageList({
       result.push({ type: "message", message: m });
     }
     return result;
+  }
+
+  const isFirstMessageFromMe =
+    messages.length === 1 &&
+    (messages[0] as { senderId: Id<"users"> })?.senderId === currentUser?._id;
+  const showFirstMessageCelebration =
+    isFirstMessageFromMe && !hasShownFirstMessageCelebrationRef.current;
+
+  if (showFirstMessageCelebration) {
+    hasShownFirstMessageCelebrationRef.current = true;
   }
 
   return (
@@ -293,9 +332,10 @@ export function MessageList({
                   onCancelEdit={() => setEditingMessageId(null)}
                   onContextMenu={(e) => {
                     e.preventDefault();
+                    const { x, y } = getMenuPositionLeftOfMessage(e);
                     setReactionMenu({
-                      x: e.clientX,
-                      y: e.clientY,
+                      x,
+                      y,
                       messageId: m._id,
                       messageContent: m.content,
                       isOwn: m.senderId === currentUser?._id,
@@ -340,9 +380,10 @@ export function MessageList({
                     onContextMenu={(e) => {
                       e.preventDefault();
                       if (m.deleted) return;
+                      const { x, y } = getMenuPositionLeftOfMessage(e);
                       setReactionMenu({
-                        x: e.clientX,
-                        y: e.clientY,
+                        x,
+                        y,
                         messageId: m._id,
                         messageContent: m.content,
                         isOwn: m.senderId === currentUser?._id,
@@ -392,6 +433,7 @@ export function MessageList({
           currentConversationId={conversationId}
         />
       )}
+      {showFirstMessageCelebration && <FirstMessageCelebration />}
       {showNewMessagesButton && (
         <div className="absolute bottom-24 left-1/2 -translate-x-1/2">
           <Button
@@ -572,7 +614,24 @@ function MessageBubble({
             </div>
           )}
           {!message.deleted && (
-            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="flex flex-wrap items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+              {reactionsEnabled && (
+                <div className="flex gap-0.5 rounded-full bg-background/80 px-1 py-0.5 shadow-sm">
+                  {REACTION_EMOJIS.map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => {
+                        const args = { messageId: message._id, emoji };
+                        (toggleReaction as (a: { messageId: Id<"messages">; emoji: string }) => void)(args);
+                      }}
+                      className="rounded p-0.5 text-base leading-none transition-transform hover:scale-125"
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              )}
               {isOwn && (
                 <button
                   type="button"
@@ -593,7 +652,9 @@ function MessageBubble({
             isOwn && "flex-row-reverse"
           )}
         >
-          <span>{formatTimestamp(message.createdAt)}</span>
+          <span title={formatExactTimestamp(message.createdAt)} className="cursor-default">
+            {formatTimestamp(message.createdAt)}
+          </span>
           {message.editedAt && (
             <span className="italic">Edited</span>
           )}

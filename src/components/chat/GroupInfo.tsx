@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -28,7 +29,11 @@ export function GroupInfo({
   onLeaveSuccess,
   triggerClassName,
 }: GroupInfoProps) {
-  const members = useQuery(api.conversations.getGroupMembers, { conversationId });
+  const [open, setOpen] = useState(false);
+  const members = useQuery(
+    api.conversations.getGroupMembers,
+    open ? { conversationId } : "skip"
+  );
   const leaveGroup = useMutation(api.conversations.leaveGroup);
   const currentUser = useQuery(api.users.getCurrentUser);
 
@@ -42,7 +47,7 @@ export function GroupInfo({
   };
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button
           variant="ghost"
