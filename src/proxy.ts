@@ -8,11 +8,20 @@ const isPublicRoute = createRouteMatcher([
   "/api/clerk(.*)",
 ]);
 
-export default clerkMiddleware(async (auth, req) => {
-  if (!isPublicRoute(req)) {
-    await auth.protect();
+export default clerkMiddleware(
+  async (auth, req) => {
+    if (!isPublicRoute(req)) {
+      await auth.protect();
+    }
+  },
+  {
+    contentSecurityPolicy: {
+      directives: {
+        "script-src": ["blob:"],
+      },
+    },
   }
-});
+);
 
 export const config = {
   matcher: [

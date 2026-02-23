@@ -26,12 +26,13 @@ export const getOrCreateConversation = mutation({
       .collect();
 
     for (const p of myParticipations) {
-      const otherParticipants = await ctx.db
+      const allParticipants = await ctx.db
         .query("conversationParticipants")
         .withIndex("by_conversation", (q) => q.eq("conversationId", p.conversationId))
         .collect();
 
-      if (otherParticipants.length === 1 && otherParticipants[0].userId === args.otherUserId) {
+      const others = allParticipants.filter((op) => op.userId !== me._id);
+      if (others.length === 1 && others[0].userId === args.otherUserId) {
         return p.conversationId;
       }
     }
@@ -189,7 +190,18 @@ export const getConversations = query({
     }
 
     result.sort((a, b) => b.updatedAt - a.updatedAt);
-    return result;
+
+    const deduped: typeof result = [];
+    const seenOtherUserIds = new Set<string>();
+    for (const r of result) {
+      if (!r.isGroup) {
+        const key = r.otherUser._id.toString();
+        if (seenOtherUserIds.has(key)) continue;
+        seenOtherUserIds.add(key);
+      }
+      deduped.push(r);
+    }
+    return deduped;
   },
 });
 

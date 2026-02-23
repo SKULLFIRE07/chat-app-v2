@@ -132,15 +132,48 @@ Use your **dev** Convex URL for local dev (`npx convex dev` output).
 
 ## Troubleshooting
 
-### "No auth provider found matching the given token"
-- **Cause:** Convex Production doesn't have `CLERK_JWT_ISSUER_DOMAIN` set.
-- **Fix:** Go to [Convex Dashboard](https://dashboard.convex.dev) → your project → **Settings** → **Environment Variables** → switch to **Production** → add `CLERK_JWT_ISSUER_DOMAIN` = your Clerk Issuer URL (from Clerk → JWT Templates → Convex → Issuer).
-- Redeploy Vercel after fixing.
+> **Quick fix for "No auth provider found" + WebSocket reconnects:**  
+> Convex **Production** env var `CLERK_JWT_ISSUER_DOMAIN` must equal your Clerk JWT Issuer. Get it from Clerk → JWT Templates → Convex. Then run `npx convex deploy` and redeploy Vercel.
 
-### WebSocket disconnects (code 1005)
-- Usually caused by the auth error above. Fix Convex `CLERK_JWT_ISSUER_DOMAIN` for Production.
+### "No auth provider found matching the given token" (deployed app stuck on "Connecting your account...")
+
+**Cause:** Convex Production does not have `CLERK_JWT_ISSUER_DOMAIN` set, or it doesn't match the JWT issuer.
+
+**Fix (do these in order):**
+
+1. **Get your Clerk Issuer URL**
+   - Go to [Clerk Dashboard](https://dashboard.clerk.com) → **Configure** → **JWT Templates** → open the **Convex** template
+   - Copy the **Issuer** value (e.g. `https://renewing-panda-31.clerk.accounts.dev`)
+
+2. **Set it in Convex Production**
+   - Go to [Convex Dashboard](https://dashboard.convex.dev) → your project → **Settings** → **Environment Variables**
+   - Switch to **Production** (not Development)
+   - Add or update: `CLERK_JWT_ISSUER_DOMAIN` = your Issuer URL (exact, no trailing slash)
+
+3. **Redeploy Convex** (env vars apply on next deploy)
+   ```bash
+   cd chat-app && npx convex deploy
+   ```
+
+4. **Redeploy Vercel** (Settings → Deployments → ⋮ on latest → Redeploy)
+
+### WebSocket reconnects / "closed with code 1005"
+
+- Caused by the auth error above. Fix `CLERK_JWT_ISSUER_DOMAIN` in Convex Production and redeploy.
+
+### Clerk "development keys" warning (console)
+
+**Cause:** Vercel is using `pk_test_` / `sk_test_` keys. Clerk warns these have usage limits.
+
+**Fix (optional for production):**
+1. [Clerk Dashboard](https://dashboard.clerk.com) → top bar → **Development** → **Create production instance**
+2. Copy production keys (`pk_live_` / `sk_live_`) and set in Vercel env vars
+3. Add production issuer to Convex `CLERK_JWT_ISSUER_DOMAIN` if it differs
+
+Dev keys work for deployed apps but show this warning; production keys are recommended for real production use.
 
 ### "cannot_render_single_session_enabled"
+
 - Shown when SignIn is triggered but user is already signed in. Fixed by ensuring Convex auth works (see above).
 
 ---
