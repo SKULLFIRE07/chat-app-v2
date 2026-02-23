@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -13,15 +13,50 @@ import { cn } from "@/lib/utils";
 
 const REACTION_EMOJIS = ["👍", "❤", "😂", "😮", "😢"] as const;
 
+function ReactionPicker({
+  x,
+  y,
+  messageId,
+  onSelect,
+}: {
+  x: number;
+  y: number;
+  messageId: Id<"messages">;
+  onSelect: () => void;
+}) {
+  const toggleReaction = useMutation(api.reactions.toggle);
+  const handleClick = (emoji: string) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    toggleReaction({ messageId, emoji });
+    onSelect();
+  };
+  return (
+    <div
+      className="fixed z-50 flex gap-1 rounded-lg border bg-background px-2 py-1.5 shadow-lg"
+      style={{ left: x, top: y }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      {REACTION_EMOJIS.map((emoji) => (
+        <button
+          key={emoji}
+          type="button"
+          onClick={handleClick(emoji)}
+          className="rounded p-1 text-lg transition-colors hover:bg-muted"
+        >
+          {emoji}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 type MessageListProps = {
   conversationId: Id<"conversations">;
 };
 
 export function MessageList({ conversationId }: MessageListProps) {
   const data = useQuery(api.messages.list, { conversationId, limit: 50 });
-  // Reactions: run `npx convex dev` to deploy the reactions module, then use:
-  // const reactionsMap = useQuery(api.reactions.getByConversation, { conversationId }) ?? {};
-  const reactionsMap: Record<string, { emoji: string; count: number; hasReacted: boolean }[]> = {};
+  const reactionsMap = useQuery(api.reactions.getByConversation, { conversationId }) ?? {};
   const messages = data?.messages ?? [];
   const isLoading = data === undefined;
 
@@ -30,8 +65,15 @@ export function MessageList({ conversationId }: MessageListProps) {
   const prevMessagesLengthRef = useRef(0);
   const userScrolledUpRef = useRef(false);
   const [showNewMessagesButton, setShowNewMessagesButton] = useState(false);
+  const [reactionMenu, setReactionMenu] = useState<{
+    x: number;
+    y: number;
+    messageId: Id<"messages">;
+  } | null>(null);
 
   const currentUser = useQuery(api.users.getCurrentUser);
+
+  const closeReactionMenu = useCallback(() => setReactionMenu(null), []);
 
   const handleScroll = () => {
     const el = viewportRef.current;
@@ -52,6 +94,13 @@ export function MessageList({ conversationId }: MessageListProps) {
     el.addEventListener("scroll", handleScroll, { passive: true });
     return () => el.removeEventListener("scroll", handleScroll);
   }, [conversationId]);
+
+  useEffect(() => {
+    if (!reactionMenu) return;
+    const onClick = () => closeReactionMenu();
+    window.addEventListener("click", onClick);
+    return () => window.removeEventListener("click", onClick);
+  }, [reactionMenu, closeReactionMenu]);
 
   useEffect(() => {
     if (!messages) return;
@@ -135,13 +184,25 @@ export function MessageList({ conversationId }: MessageListProps) {
               isOwn={m.senderId === currentUser?._id}
               reactions={reactionsMap?.[m._id] ?? []}
               conversationId={conversationId}
-              reactionsEnabled={false}
+              reactionsEnabled
+              onContextMenu={(e, msgId) => {
+                e.preventDefault();
+                setReactionMenu({ x: e.clientX, y: e.clientY, messageId: msgId });
+              }}
             />
           ))}
           <div ref={bottomRef} />
         </div>
       </div>
 
+      {reactionMenu && (
+        <ReactionPicker
+          x={reactionMenu.x}
+          y={reactionMenu.y}
+          messageId={reactionMenu.messageId}
+          onSelect={closeReactionMenu}
+        />
+      )}
       {showNewMessagesButton && (
         <div className="absolute bottom-20 left-1/2 -translate-x-1/2">
           <Button
@@ -165,6 +226,7 @@ function MessageBubble({
   reactions,
   conversationId,
   reactionsEnabled = false,
+  onContextMenu,
 }: {
   message: {
     _id: Id<"messages">;
@@ -179,14 +241,11 @@ function MessageBubble({
   reactions: { emoji: string; count: number; hasReacted: boolean }[];
   conversationId: Id<"conversations">;
   reactionsEnabled?: boolean;
+  onContextMenu?: (e: React.MouseEvent, messageId: Id<"messages">) => void;
 }) {
   const softDelete = useMutation(api.messages.softDelete);
   const toggleReaction = useMutation(
-    // Use reactions.toggle when enabled; otherwise pass a no-op (emojis hidden so never called)
-    reactionsEnabled
-      ? // @ts-expect-error - reactions module; run npx convex dev to enable
-        api.reactions.toggle
-      : api.messages.softDelete
+    reactionsEnabled ? api.reactions.toggle : api.messages.softDelete
   );
   const [deleting, setDeleting] = useState(false);
 
@@ -206,6 +265,11 @@ function MessageBubble({
         "group flex gap-3",
         isOwn && "flex-row-reverse"
       )}
+      onContextMenu={
+        !message.deleted && onContextMenu
+          ? (e) => onContextMenu(e, message._id)
+          : undefined
+      }
     >
       <Avatar size="sm" className="size-8 shrink-0">
         <AvatarImage src={message.senderImageUrl} alt={message.senderName} />
@@ -243,7 +307,7 @@ function MessageBubble({
                   type="button"
                   onClick={() =>
                     !message.deleted &&
-                    toggleReaction({ messageId: message._id, emoji: r.emoji } as Parameters<typeof toggleReaction>[0])
+                    toggleReaction({ messageId: message._id, emoji: r.emoji })
                   }
                   disabled={message.deleted}
                   className={cn(
@@ -258,18 +322,6 @@ function MessageBubble({
           )}
           {!message.deleted && (
             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              {reactionsEnabled && REACTION_EMOJIS.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  onClick={() =>
-                    toggleReaction({ messageId: message._id, emoji } as Parameters<typeof toggleReaction>[0])
-                  }
-                  className="rounded p-0.5 text-sm hover:bg-muted"
-                >
-                  {emoji}
-                </button>
-              ))}
               {isOwn && (
                 <button
                   type="button"
