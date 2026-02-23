@@ -7,6 +7,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { UserButton } from "@clerk/nextjs";
 import { Sidebar } from "@/components/chat/Sidebar";
 import { ChatArea } from "@/components/chat/ChatArea";
+import { GroupInfo } from "@/components/chat/GroupInfo";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Menu, ArrowLeft } from "lucide-react";
@@ -80,8 +81,11 @@ export default function ChatPage() {
               >
                 <ArrowLeft className="size-5" />
               </Button>
-              <div className="flex-1 min-w-0">
-                <ChatHeader conversationId={selectedConversationId} />
+              <div className="flex flex-1 items-center gap-1 min-w-0">
+                <ChatHeader
+                  conversationId={selectedConversationId}
+                  onLeaveGroup={() => setSelectedConversationId(null)}
+                />
               </div>
             </>
           ) : (
@@ -113,8 +117,10 @@ export default function ChatPage() {
 
 function ChatHeader({
   conversationId,
+  onLeaveGroup,
 }: {
   conversationId: Id<"conversations">;
+  onLeaveGroup?: () => void;
 }) {
   const conversation = useQuery(api.conversations.getConversation, {
     conversationId,
@@ -141,17 +147,26 @@ function ChatHeader({
           : `${conversation.memberCount} members`;
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-0.5 truncate">
-      <span className="truncate text-base font-semibold">{conversation.name}</span>
-      <span
-        className={cn(
-          "truncate text-xs",
-          othersTyping.length > 0 ? "text-primary" : "text-muted-foreground"
-        )}
-      >
-        {statusText}
-      </span>
-    </div>
+    <>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 truncate">
+        <span className="truncate text-base font-semibold">{conversation.name}</span>
+        <span
+          className={cn(
+            "truncate text-xs",
+            othersTyping.length > 0 ? "text-primary" : "text-muted-foreground"
+          )}
+        >
+          {statusText}
+        </span>
+      </div>
+      {conversation.isGroup && (
+        <GroupInfo
+          conversationId={conversationId}
+          conversationName={conversation.name ?? "Group"}
+          onLeaveSuccess={onLeaveGroup}
+        />
+      )}
+    </>
   );
 }
 

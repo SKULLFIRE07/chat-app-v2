@@ -43,47 +43,49 @@ function MessageContextMenu({
   };
   return (
     <div
-      className="fixed z-50 flex flex-col gap-1 rounded-xl border border-border/80 bg-popover p-2.5 shadow-xl"
+      className="fixed z-50 flex min-w-[160px] flex-col gap-0 rounded-xl border border-border/80 bg-popover p-2 shadow-xl"
       style={{ left: x, top: y }}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="flex gap-1">
+      <div className="flex items-center justify-center gap-0.5">
         {REACTION_EMOJIS.map((emoji) => (
           <button
             key={emoji}
             type="button"
             onClick={handleEmoji(emoji)}
-            className="rounded p-1 text-lg transition-colors hover:bg-muted"
+            className="flex size-9 items-center justify-center rounded-lg text-lg transition-colors hover:bg-muted"
           >
             {emoji}
           </button>
         ))}
       </div>
-      <div className="my-1 border-t" />
-      {canEdit && (
+      <div className="my-1 border-t border-border/80" />
+      <div className="flex flex-col gap-0.5">
+        {canEdit && (
+          <button
+            type="button"
+            onClick={() => {
+              onEdit();
+              onSelect();
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted"
+          >
+            <Pencil className="size-4 shrink-0" />
+            Edit
+          </button>
+        )}
         <button
           type="button"
           onClick={() => {
-            onEdit();
+            onForward();
             onSelect();
           }}
-          className="flex items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted"
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted"
         >
-          <Pencil className="size-4" />
-          Edit
+          <Forward className="size-4 shrink-0" />
+          Forward
         </button>
-      )}
-      <button
-        type="button"
-        onClick={() => {
-          onForward();
-          onSelect();
-        }}
-        className="flex items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted"
-      >
-        <Forward className="size-4" />
-        Forward
-      </button>
+      </div>
     </div>
   );
 }

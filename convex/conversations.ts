@@ -252,3 +252,73 @@ export const getConversation = query({
     };
   },
 });
+
+/**
+ * Get group members (for group conversations only).
+ */
+export const getGroupMembers = query({
+  args: { conversationId: v.id("conversations") },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return [];
+
+    const me = await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
+      .unique();
+    if (!me) return [];
+
+    const participants = await ctx.db
+      .query("conversationParticipants")
+      .withIndex("by_conversation", (q) => q.eq("conversationId", args.conversationId))
+      .collect();
+
+    const conv = await ctx.db.get(args.conversationId);
+    const isGroup = conv?.name && participants.length > 2;
+    if (!isGroup) return [];
+
+    const members = [];
+    for (const p of participants) {
+      const u = await ctx.db.get(p.userId);
+      if (u) {
+        members.push({
+          _id: u._id,
+          name: u.name,
+          imageUrl: u.imageUrl,
+        });
+      }
+    }
+    return members;
+  },
+});
+
+/**
+ * Leave a group conversation.
+ */
+export const leaveGroup = mutation({
+  args: { conversationId: v.id("conversations") },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const me = await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
+      .unique();
+    if (!me) throw new Error("User profile not found");
+
+    const participants = await ctx.db
+      .query("conversationParticipants")
+      .withIndex("by_conversation", (q) => q.eq("conversationId", args.conversationId))
+      .collect();
+
+    const conv = await ctx.db.get(args.conversationId);
+    const isGroup = conv?.name && participants.length > 2;
+    if (!isGroup) throw new Error("Can only leave group conversations");
+
+    const myParticipation = participants.find((p) => p.userId === me._id);
+    if (!myParticipation) throw new Error("You are not a member of this group");
+
+    await ctx.db.delete(myParticipation._id);
+  },
+});
