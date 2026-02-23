@@ -60,6 +60,59 @@ export const getOrCreateConversation = mutation({
 });
 
 /**
+ * Create a group conversation with multiple members.
+ */
+export const createGroup = mutation({
+  args: {
+    name: v.string(),
+    memberIds: v.array(v.id("users")),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const me = await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
+      .unique();
+    if (!me) throw new Error("User profile not found");
+
+    const name = args.name.trim();
+    if (!name) throw new Error("Group name is required");
+    if (args.memberIds.length < 1) throw new Error("Select at least 1 member");
+
+    const uniqueMembers = new Set(args.memberIds);
+    if (uniqueMembers.has(me._id)) {
+      throw new Error("Do not include yourself in member list");
+    }
+
+    const now = Date.now();
+    const conversationId = await ctx.db.insert("conversations", {
+      name,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await ctx.db.insert("conversationParticipants", {
+      conversationId,
+      userId: me._id,
+      unreadCount: 0,
+      joinedAt: now,
+    });
+    for (const userId of uniqueMembers) {
+      await ctx.db.insert("conversationParticipants", {
+        conversationId,
+        userId,
+        unreadCount: 0,
+        joinedAt: now,
+      });
+    }
+
+    return conversationId;
+  },
+});
+
+/**
  * Get all conversations for current user with last message and other user info.
  */
 export const getConversations = query({
@@ -84,15 +137,30 @@ export const getConversations = query({
       const conv = await ctx.db.get(p.conversationId);
       if (!conv) continue;
 
-      const otherParticipants = await ctx.db
+      const allParticipants = await ctx.db
         .query("conversationParticipants")
         .withIndex("by_conversation", (q) => q.eq("conversationId", p.conversationId))
         .collect();
-      const other = otherParticipants.find((op) => op.userId !== me._id);
-      if (!other) continue;
 
-      const otherUser = await ctx.db.get(other.userId);
-      if (!otherUser) continue;
+      const isGroup = conv.name && allParticipants.length > 2;
+      let displayName: string;
+      let otherUser: { _id: string; name: string; imageUrl?: string };
+
+      if (isGroup && conv.name) {
+        displayName = conv.name;
+        const firstOther = allParticipants.find((op) => op.userId !== me._id);
+        const ou = firstOther ? await ctx.db.get(firstOther.userId) : null;
+        otherUser = ou
+          ? { _id: ou._id, name: displayName, imageUrl: ou.imageUrl }
+          : { _id: me._id, name: displayName, imageUrl: undefined };
+      } else {
+        const other = allParticipants.find((op) => op.userId !== me._id);
+        if (!other) continue;
+        const ou = await ctx.db.get(other.userId);
+        if (!ou) continue;
+        otherUser = { _id: ou._id, name: ou.name, imageUrl: ou.imageUrl };
+        displayName = ou.name;
+      }
 
       const lastMessage = await ctx.db
         .query("messages")
@@ -104,14 +172,13 @@ export const getConversations = query({
 
       result.push({
         conversationId: p.conversationId,
-        otherUser: {
-          _id: otherUser._id,
-          name: otherUser.name,
-          imageUrl: otherUser.imageUrl,
-        },
+        isGroup: !!isGroup,
+        name: displayName,
+        memberCount: allParticipants.length,
+        otherUser,
         lastMessage: lastMessage
           ? {
-              content: lastMessage.deleted ? "[Message deleted]" : lastMessage.content,
+              content: lastMessage.deleted ? "This message was deleted" : lastMessage.content,
               createdAt: lastMessage.createdAt,
               senderId: lastMessage.senderId,
             }
@@ -149,14 +216,27 @@ export const getConversation = query({
     const isParticipant = participants.some((p) => p.userId === me._id);
     if (!isParticipant) return null;
 
-    const other = participants.find((p) => p.userId !== me._id);
-    const otherUser = other ? await ctx.db.get(other.userId) : null;
+    const conv = await ctx.db.get(args.conversationId);
+    const isGroup = conv?.name && participants.length > 2;
+
+    let displayName: string;
+    let otherUser: { _id: string; name: string; imageUrl?: string } | null = null;
+
+    if (isGroup && conv?.name) {
+      displayName = conv.name;
+    } else {
+      const other = participants.find((p) => p.userId !== me._id);
+      const ou = other ? await ctx.db.get(other.userId) : null;
+      otherUser = ou ? { _id: ou._id, name: ou.name, imageUrl: ou.imageUrl } : null;
+      displayName = ou?.name ?? "Unknown";
+    }
 
     return {
       conversationId: args.conversationId,
-      otherUser: otherUser
-        ? { _id: otherUser._id, name: otherUser.name, imageUrl: otherUser.imageUrl }
-        : null,
+      isGroup: !!isGroup,
+      name: displayName,
+      memberCount: participants.length,
+      otherUser,
     };
   },
 });

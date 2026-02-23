@@ -96,11 +96,16 @@ function ChatHeader({
     conversationId,
   });
 
-  if (!conversation?.otherUser) return null;
+  if (!conversation) return null;
 
   return (
-    <div className="flex items-center gap-2 truncate">
-      <span className="truncate font-medium">{conversation.otherUser.name}</span>
+    <div className="flex flex-col gap-0 truncate">
+      <span className="truncate font-medium">{conversation.name}</span>
+      {conversation.isGroup && (
+        <span className="truncate text-xs text-muted-foreground">
+          {conversation.memberCount} members
+        </span>
+      )}
     </div>
   );
 }

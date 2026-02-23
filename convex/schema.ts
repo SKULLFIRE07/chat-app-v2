@@ -23,6 +23,7 @@ export default defineSchema({
     .index("by_name", ["name"]),
 
   conversations: defineTable({
+    name: v.optional(v.string()), // Group name (null = 1:1)
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index("by_updated", ["updatedAt"]),
@@ -57,6 +58,15 @@ export default defineSchema({
   })
     .index("by_user", ["userId"])
     .index("by_last_seen", ["lastSeenAt"]),
+
+  messageReactions: defineTable({
+    messageId: v.id("messages"),
+    userId: v.id("users"),
+    emoji: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_message", ["messageId"])
+    .index("by_message_user_emoji", ["messageId", "userId", "emoji"]),
 
   typing: defineTable({
     conversationId: v.id("conversations"),

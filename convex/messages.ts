@@ -103,7 +103,7 @@ export const list = query({
         const sender = await ctx.db.get(m.senderId);
         return {
           _id: m._id,
-          content: m.deleted ? "[Message deleted]" : m.content,
+          content: m.deleted ? "This message was deleted" : m.content,
           senderId: m.senderId,
           senderName: sender?.name ?? "Unknown",
           senderImageUrl: sender?.imageUrl,

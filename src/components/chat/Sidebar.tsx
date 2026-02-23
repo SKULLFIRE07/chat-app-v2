@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { formatTimestamp } from "@/lib/formatTimestamp";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CreateGroupModal } from "./CreateGroupModal";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type SidebarProps = {
   selectedConversationId: Id<"conversations"> | null;
@@ -42,8 +44,8 @@ export function Sidebar({
     if (!conversations) return [];
     const q = search.trim().toLowerCase();
     if (!q) return conversations;
-    return conversations.filter((c: { otherUser: { name: string } }) =>
-      c.otherUser.name.toLowerCase().includes(q)
+    return conversations.filter((c: { name: string }) =>
+      c.name.toLowerCase().includes(q)
     );
   }, [conversations, search]);
 
@@ -62,11 +64,20 @@ export function Sidebar({
     onCloseSidebar?.();
   };
 
+  const handleGroupCreated = (conversationId: Id<"conversations">) => {
+    onSelectConversation(conversationId);
+  };
+
   return (
     <div className="flex h-full flex-col">
       <div className="border-b p-3">
         <h2 className="mb-3 text-lg font-semibold">Chat</h2>
-        <div className="relative">
+        <CreateGroupModal
+          users={users ?? []}
+          onCreated={handleGroupCreated}
+          onCloseSidebar={onCloseSidebar}
+        />
+        <div className="relative mt-2">
           <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search users..."
@@ -79,26 +90,36 @@ export function Sidebar({
 
       <ScrollArea className="flex-1">
         <div className="space-y-1 p-2">
+          {conversations === undefined && (
+            <div className="space-y-2 p-2">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center gap-3 rounded-lg px-3 py-2.5">
+                  <Skeleton className="size-10 shrink-0 rounded-full" />
+                  <div className="flex-1 space-y-1">
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-3 w-32" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
           {filteredConversations.length > 0 && (
             <>
               <p className="mb-2 px-2 text-xs font-medium text-muted-foreground">
                 Recent
               </p>
-              {filteredConversations.map((c: {
-                conversationId: Id<"conversations">;
-                otherUser: { _id: Id<"users">; name: string; imageUrl?: string };
-                lastMessage: { content: string; createdAt: number } | null;
-                unreadCount: number;
-                updatedAt: number;
-              }) => (
+              {filteredConversations.map((c) => (
                 <ConversationItem
                   key={c.conversationId}
+                  name={c.name}
+                  isGroup={c.isGroup}
+                  memberCount={c.memberCount ?? 0}
                   otherUser={c.otherUser}
                   lastMessage={c.lastMessage}
                   unreadCount={c.unreadCount}
                   isSelected={selectedConversationId === c.conversationId}
                   onClick={() => handleSelectConversation(c.conversationId)}
-                  isOnline={onlineUserIds.includes(c.otherUser._id)}
+                  isOnline={!c.isGroup && onlineUserIds.includes(c.otherUser._id as Id<"users">)}
                 />
               ))}
             </>
@@ -129,6 +150,9 @@ export function Sidebar({
 }
 
 function ConversationItem({
+  name,
+  isGroup,
+  memberCount,
   otherUser,
   lastMessage,
   unreadCount,
@@ -136,7 +160,10 @@ function ConversationItem({
   onClick,
   isOnline,
 }: {
-  otherUser: { _id: Id<"users">; name: string; imageUrl?: string };
+  name: string;
+  isGroup?: boolean;
+  memberCount: number;
+  otherUser: { _id: Id<"users"> | string; name: string; imageUrl?: string };
   lastMessage: { content: string; createdAt: number } | null;
   unreadCount: number;
   isSelected: boolean;
@@ -154,8 +181,8 @@ function ConversationItem({
     >
       <div className="relative shrink-0">
         <Avatar size="sm" className="size-10">
-          <AvatarImage src={otherUser.imageUrl} alt={otherUser.name} />
-          <AvatarFallback>{otherUser.name.slice(0, 2).toUpperCase()}</AvatarFallback>
+          <AvatarImage src={otherUser.imageUrl} alt={name} />
+          <AvatarFallback>{(name ?? "?").slice(0, 2).toUpperCase()}</AvatarFallback>
         </Avatar>
         {isOnline && (
           <span
@@ -166,7 +193,14 @@ function ConversationItem({
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-1">
-          <span className="truncate font-medium">{otherUser.name}</span>
+          <div className="min-w-0 flex-1">
+            <span className="truncate font-medium">{name ?? "Chat"}</span>
+            {isGroup && memberCount > 0 && (
+              <span className="ml-1 text-xs text-muted-foreground">
+                ({memberCount})
+              </span>
+            )}
+          </div>
           {lastMessage && (
             <span className="shrink-0 text-xs text-muted-foreground">
               {formatTimestamp(lastMessage.createdAt)}
