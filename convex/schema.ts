@@ -48,6 +48,7 @@ export default defineSchema({
     createdAt: v.number(),
     updatedAt: v.number(),
     editedAt: v.optional(v.number()), // When last edited (for "Edited" label)
+    replyToMessageId: v.optional(v.id("messages")), // For reply threading
   })
     .index("by_conversation", ["conversationId"])
     .index("by_conversation_created", ["conversationId", "createdAt"]),

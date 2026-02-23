@@ -21,15 +21,26 @@ const CONTEXT_MENU_PADDING = 12;
 const CONTEXT_MENU_WIDTH = 240;
 const CONTEXT_MENU_HEIGHT = 220;
 const CONTEXT_MENU_OFFSET = 8;
+const SIDEBAR_WIDTH = 280;
 
 function getMenuPositionLeftOfMessage(e: React.MouseEvent) {
   const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
   const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
   const vh = typeof window !== "undefined" ? window.innerHeight : 768;
-  const x = rect.left - CONTEXT_MENU_WIDTH - CONTEXT_MENU_OFFSET;
   const y = rect.top + rect.height / 2 - CONTEXT_MENU_HEIGHT / 2;
+  const xLeft = rect.left - CONTEXT_MENU_WIDTH - CONTEXT_MENU_OFFSET;
+  const xRight = rect.right + CONTEXT_MENU_OFFSET;
+  // Prefer left of message; if that would overlap sidebar, show to the right instead
+  let x =
+    xLeft >= SIDEBAR_WIDTH
+      ? xLeft
+      : xRight + CONTEXT_MENU_WIDTH <= vw - CONTEXT_MENU_PADDING
+        ? xRight
+        : xLeft;
+  // Never overlap sidebar: keep menu in chat area only
+  x = Math.max(SIDEBAR_WIDTH, Math.min(x, vw - CONTEXT_MENU_WIDTH - CONTEXT_MENU_PADDING));
   return {
-    x: Math.max(CONTEXT_MENU_PADDING, Math.min(x, vw - CONTEXT_MENU_WIDTH - CONTEXT_MENU_PADDING)),
+    x,
     y: Math.max(CONTEXT_MENU_PADDING, Math.min(y, vh - CONTEXT_MENU_HEIGHT - CONTEXT_MENU_PADDING)),
   };
 }
@@ -38,10 +49,13 @@ function MessageContextMenu({
   x,
   y,
   messageId,
+  messageContent,
+  senderName,
   canEdit,
   onSelect,
   onForward,
   onEdit,
+  onReply,
 }: {
   x: number;
   y: number;
@@ -49,10 +63,12 @@ function MessageContextMenu({
   messageContent: string;
   conversationId: Id<"conversations">;
   isOwn: boolean;
+  senderName: string;
   canEdit: boolean;
   onSelect: () => void;
   onForward: () => void;
   onEdit: () => void;
+  onReply?: () => void;
 }) {
   const toggleReaction = useMutation(api.reactions.toggle);
   const handleEmoji = (emoji: string) => (e: React.MouseEvent) => {
@@ -80,6 +96,21 @@ function MessageContextMenu({
       </div>
       <div className="my-1 border-t border-border/80" />
       <div className="flex flex-col gap-0.5">
+        {onReply && (
+          <button
+            type="button"
+            onClick={() => {
+              onReply();
+              onSelect();
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted"
+          >
+            <svg className="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+            </svg>
+            Reply
+          </button>
+        )}
         {canEdit && (
           <button
             type="button"
@@ -114,12 +145,14 @@ type MessageListProps = {
   conversationId: Id<"conversations">;
   searchQuery?: string;
   searchResults?: { _id: Id<"messages">; content: string; senderName: string; senderId: Id<"users">; createdAt: number; editedAt?: number }[];
+  onReply?: (msg: { _id: Id<"messages">; content: string; senderName: string }) => void;
 };
 
 export function MessageList({
   conversationId,
   searchQuery,
   searchResults,
+  onReply,
 }: MessageListProps) {
   const data = useQuery(api.messages.list, { conversationId, limit: 50 });
   const conversation = useQuery(api.conversations.getConversation, { conversationId });
@@ -138,6 +171,7 @@ export function MessageList({
     y: number;
     messageId: Id<"messages">;
     messageContent: string;
+    senderName: string;
     isOwn: boolean;
     deleted: boolean;
   } | null>(null);
@@ -338,6 +372,7 @@ export function MessageList({
                       y,
                       messageId: m._id,
                       messageContent: m.content,
+                      senderName: m.senderName,
                       isOwn: m.senderId === currentUser?._id,
                       deleted: false,
                     });
@@ -346,6 +381,7 @@ export function MessageList({
                     setForwardModal({ messageId: m._id, messageContent: m.content })
                   }
                   onEditRequest={() => setEditingMessageId(m._id)}
+                  onReply={onReply ? () => onReply({ _id: m._id, content: m.content, senderName: m.senderName }) : undefined}
                 />
               ))}
             </>
@@ -386,6 +422,7 @@ export function MessageList({
                         y,
                         messageId: m._id,
                         messageContent: m.content,
+                        senderName: m.senderName,
                         isOwn: m.senderId === currentUser?._id,
                         deleted: m.deleted,
                       });
@@ -394,6 +431,7 @@ export function MessageList({
                       setForwardModal({ messageId: m._id, messageContent: m.content })
                     }
                     onEditRequest={() => setEditingMessageId(m._id)}
+                    onReply={onReply ? () => onReply({ _id: m._id, content: m.content, senderName: m.senderName }) : undefined}
                   />
                 );
               })()
@@ -413,6 +451,7 @@ export function MessageList({
           messageContent={reactionMenu.messageContent}
           conversationId={conversationId}
           isOwn={reactionMenu.isOwn}
+          senderName={reactionMenu.senderName}
           canEdit={reactionMenu.isOwn && !reactionMenu.deleted}
           onSelect={closeReactionMenu}
           onEdit={() => setEditingMessageId(reactionMenu.messageId)}
@@ -422,6 +461,11 @@ export function MessageList({
               messageContent: reactionMenu.messageContent,
             });
           }}
+          onReply={
+            onReply && !reactionMenu.deleted
+              ? () => onReply({ _id: reactionMenu.messageId, content: reactionMenu.messageContent, senderName: reactionMenu.senderName })
+              : undefined
+          }
         />
       )}
       {forwardModal && (
@@ -456,11 +500,11 @@ function MessageBubble({
   isOwn,
   isGroup = false,
   reactions,
-  // conversationId, onForward, onEditRequest passed by parent for context menu
   reactionsEnabled = false,
   isEditing = false,
   onCancelEdit,
   onContextMenu,
+  onReply,
 }: {
   message: {
     _id: Id<"messages">;
@@ -471,6 +515,7 @@ function MessageBubble({
     deleted: boolean;
     senderId: Id<"users">;
     editedAt?: number;
+    replyTo?: { content: string; senderName: string };
     readStatus?: { delivered: boolean; seen: boolean };
   };
   isOwn: boolean;
@@ -481,6 +526,7 @@ function MessageBubble({
   isEditing?: boolean;
   onCancelEdit?: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
+  onReply?: () => void;
   onForward?: () => void;
   onEditRequest?: () => void;
 }) {
@@ -492,6 +538,16 @@ function MessageBubble({
   const [deleting, setDeleting] = useState(false);
   const [editText, setEditText] = useState(message.content);
   const [saving, setSaving] = useState(false);
+  const touchStartX = useRef(0);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (!onReply || message.deleted) return;
+    const delta = touchStartX.current - e.changedTouches[0].clientX;
+    if (delta > 60) onReply(); // swipe left
+  };
 
   useEffect(() => {
     if (isEditing) setEditText(message.content);
@@ -528,6 +584,8 @@ function MessageBubble({
         isOwn && "flex-row-reverse"
       )}
       onContextMenu={!message.deleted && onContextMenu ? onContextMenu : undefined}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
     >
       <Avatar size="sm" className={cn("size-10 shrink-0 border-2 border-background shadow-md", isGroup ? "opacity-100" : "opacity-100")}>
         <AvatarImage src={message.senderImageUrl} alt={message.senderName} />
@@ -550,6 +608,12 @@ function MessageBubble({
               : "rounded-bl-md bg-muted"
           )}
         >
+          {message.replyTo && (
+            <div className={cn("mb-2 border-l-2 pl-2", isOwn ? "border-primary-foreground/40" : "border-muted-foreground/40")}>
+              <p className="text-xs font-medium opacity-80">{message.replyTo.senderName}</p>
+              <p className="truncate text-xs opacity-70">{message.replyTo.content}</p>
+            </div>
+          )}
           {isEditing && isOwn && !message.deleted ? (
             <div className="space-y-2">
               <Input

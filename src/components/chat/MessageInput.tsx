@@ -6,13 +6,15 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Send, RotateCcw } from "lucide-react";
+import { Send, RotateCcw, X } from "lucide-react";
 
 type MessageInputProps = {
   conversationId: Id<"conversations">;
+  replyingTo?: { messageId: Id<"messages">; content: string; senderName: string } | null;
+  onCancelReply?: () => void;
 };
 
-export function MessageInput({ conversationId }: MessageInputProps) {
+export function MessageInput({ conversationId, replyingTo, onCancelReply }: MessageInputProps) {
   const [content, setContent] = useState("");
   const [error, setError] = useState<string | null>(null);
   const sendMessage = useMutation(api.messages.send);
@@ -23,7 +25,7 @@ export function MessageInput({ conversationId }: MessageInputProps) {
 
   useEffect(() => {
     inputRef.current?.focus();
-  }, [conversationId]);
+  }, [conversationId, replyingTo]);
 
   const clearTyping = useCallback(() => {
     setTyping({ conversationId, isTyping: false });
@@ -55,7 +57,12 @@ export function MessageInput({ conversationId }: MessageInputProps) {
     }
 
     try {
-      await sendMessage({ conversationId, content: text });
+      await sendMessage({
+        conversationId,
+        content: text,
+        ...(replyingTo && { replyToMessageId: replyingTo.messageId }),
+      });
+      onCancelReply?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to send");
       setContent(text);
@@ -70,7 +77,11 @@ export function MessageInput({ conversationId }: MessageInputProps) {
     setError(null);
 
     try {
-      await sendMessage({ conversationId, content: text });
+      await sendMessage({
+        conversationId,
+        content: text,
+        ...(replyingTo && { replyToMessageId: replyingTo.messageId }),
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to send");
       setContent(text);
@@ -90,6 +101,24 @@ export function MessageInput({ conversationId }: MessageInputProps) {
           >
             <RotateCcw className="mr-1 size-3.5" />
             Retry
+          </Button>
+        </div>
+      )}
+      {replyingTo && (
+        <div className="mb-2 flex items-center gap-2 rounded-lg border border-border/80 bg-muted/30 px-3 py-2 text-sm">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium text-muted-foreground">Replying to {replyingTo.senderName}</p>
+            <p className="truncate text-xs text-muted-foreground">{replyingTo.content}</p>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="shrink-0"
+            onClick={onCancelReply}
+            aria-label="Cancel reply"
+          >
+            <X className="size-4" />
           </Button>
         </div>
       )}

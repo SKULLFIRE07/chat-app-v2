@@ -1,9 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+
+export type ReplyingTo = {
+  messageId: Id<"messages">;
+  content: string;
+  senderName: string;
+};
 import { MessageList } from "@/components/chat/MessageList";
 import { MessageInput } from "@/components/chat/MessageInput";
 import { TypingIndicator } from "@/components/chat/TypingIndicator";
@@ -18,6 +24,14 @@ type ChatAreaProps = {
 export function ChatArea({ conversationId }: ChatAreaProps) {
   const markAsRead = useMutation(api.conversationParticipants.markAsRead);
   const [searchQuery, setSearchQuery] = useState("");
+  const [replyingTo, setReplyingTo] = useState<ReplyingTo | null>(null);
+
+  const handleReply = useCallback((msg: { _id: Id<"messages">; content: string; senderName: string }) => {
+    setReplyingTo({ messageId: msg._id, content: msg.content, senderName: msg.senderName });
+  }, []);
+  const handleCancelReply = useCallback(() => setReplyingTo(null), []);
+
+  useEffect(() => setReplyingTo(null), [conversationId]);
   const searchResults = useQuery(
     api.messages.search,
     searchQuery.trim()
@@ -55,9 +69,14 @@ export function ChatArea({ conversationId }: ChatAreaProps) {
         conversationId={conversationId}
         searchQuery={searchQuery.trim() || undefined}
         searchResults={searchResults}
+        onReply={handleReply}
       />
       <TypingIndicator conversationId={conversationId} />
-      <MessageInput conversationId={conversationId} />
+      <MessageInput
+        conversationId={conversationId}
+        replyingTo={replyingTo}
+        onCancelReply={handleCancelReply}
+      />
     </div>
   );
 }

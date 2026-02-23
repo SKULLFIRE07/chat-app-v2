@@ -8,6 +8,7 @@ export const send = mutation({
   args: {
     conversationId: v.id("conversations"),
     content: v.string(),
+    replyToMessageId: v.optional(v.id("messages")),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -39,6 +40,7 @@ export const send = mutation({
       deleted: false,
       createdAt: now,
       updatedAt: now,
+      replyToMessageId: args.replyToMessageId,
     });
 
     await ctx.db.patch(args.conversationId, {
@@ -121,6 +123,17 @@ export const list = query({
           !m.deleted &&
           maxLastReadCreatedAt !== null &&
           maxLastReadCreatedAt >= m.createdAt;
+        let replyTo: { content: string; senderName: string } | undefined;
+        if (m.replyToMessageId) {
+          const replyMsg = await ctx.db.get(m.replyToMessageId);
+          if (replyMsg) {
+            const replySender = await ctx.db.get(replyMsg.senderId);
+            replyTo = {
+              content: replyMsg.deleted ? "This message was deleted" : replyMsg.content,
+              senderName: replySender?.name ?? "Unknown",
+            };
+          }
+        }
         return {
           _id: m._id,
           content: m.deleted ? "This message was deleted" : m.content,
@@ -130,6 +143,8 @@ export const list = query({
           createdAt: m.createdAt,
           deleted: m.deleted,
           editedAt: m.editedAt,
+          replyToMessageId: m.replyToMessageId,
+          replyTo,
           readStatus: isFromMe && !m.deleted ? { delivered, seen } : undefined,
         };
       })

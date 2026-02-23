@@ -53,7 +53,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setTheme = (t: Theme) => {
     setThemeState(t);
-    localStorage.setItem("chat-theme", t);
+    try {
+      if (typeof localStorage !== "undefined") localStorage.setItem("chat-theme", t);
+    } catch {
+      // ignore localStorage errors (e.g. private mode)
+    }
   };
 
   return (
