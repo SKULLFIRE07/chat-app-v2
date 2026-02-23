@@ -18,6 +18,12 @@ export default clerkMiddleware(
     contentSecurityPolicy: {
       directives: {
         "script-src": ["blob:"],
+        "connect-src": [
+          "https://*.convex.cloud",
+          "wss://*.convex.cloud",
+          "https://www.google-analytics.com",
+          "https://*.google-analytics.com",
+        ],
       },
     },
   }
