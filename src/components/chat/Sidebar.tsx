@@ -5,7 +5,6 @@ import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { formatRelativeTime, formatShortTime } from "@/lib/formatTimestamp";
@@ -89,7 +88,7 @@ export function Sidebar({
         </div>
       </div>
 
-      <ScrollArea className="flex-1">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
         <div className="space-y-0.5 p-3">
           {conversations === undefined && (
             <div className="space-y-1 p-2">
@@ -149,7 +148,7 @@ export function Sidebar({
             ))
           )}
         </div>
-      </ScrollArea>
+      </div>
     </div>
   );
 }
