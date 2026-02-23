@@ -30,19 +30,19 @@ export function ChatArea({ conversationId }: ChatAreaProps) {
   }, [conversationId, markAsRead]);
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="shrink-0 border-b bg-muted/30 px-3 py-2">
+    <div className="flex h-full flex-col bg-background">
+      <div className="shrink-0 border-b border-border/80 bg-muted/20 px-4 py-3">
         <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder='Search in conversation ("project")'
+            placeholder='Search in conversation...'
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8"
+            className="h-10 rounded-lg border-border/80 bg-background pl-9 focus-visible:ring-2"
           />
         </div>
         {searchQuery.trim() && (
-          <p className="mt-1.5 text-xs text-muted-foreground">
+          <p className="mt-2 text-xs text-muted-foreground">
             {searchResults === undefined
               ? "Searching..."
               : searchResults.length === 0

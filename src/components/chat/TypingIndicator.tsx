@@ -21,8 +21,15 @@ export function TypingIndicator({ conversationId }: TypingIndicatorProps) {
 
   const names = othersTyping.map((u: { name: string }) => u.name).join(", ");
   return (
-    <div className="shrink-0 px-4 py-1 text-sm text-muted-foreground">
-      {names} {othersTyping.length === 1 ? "is" : "are"} typing...
+    <div className="flex shrink-0 items-center gap-2 px-4 py-2">
+      <span className="flex gap-1">
+        <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60 [animation-delay:0ms]" />
+        <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60 [animation-delay:150ms]" />
+        <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60 [animation-delay:300ms]" />
+      </span>
+      <span className="text-sm text-muted-foreground">
+        {names} {othersTyping.length === 1 ? "is" : "are"} typing...
+      </span>
     </div>
   );
 }

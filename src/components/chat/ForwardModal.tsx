@@ -53,11 +53,11 @@ export function ForwardModal({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-sm rounded-2xl border-border/80 shadow-xl">
         <DialogHeader>
-          <DialogTitle>Forward to</DialogTitle>
+          <DialogTitle className="text-lg font-semibold">Forward to</DialogTitle>
         </DialogHeader>
-        <p className="line-clamp-2 text-sm text-muted-foreground">
+        <p className="line-clamp-2 rounded-lg bg-muted/50 px-4 py-3 text-sm italic text-muted-foreground">
           &quot;{messageContent}&quot;
         </p>
         <ScrollArea className="max-h-64">
@@ -72,11 +72,11 @@ export function ForwardModal({
                   key={c.conversationId}
                   type="button"
                   onClick={() => handleSelect(c.conversationId)}
-                  className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-accent"
+                  className="flex w-full items-center gap-4 rounded-xl px-4 py-3 text-left transition-all hover:bg-accent"
                 >
-                  <Avatar size="sm" className="size-10">
+                  <Avatar size="sm" className="size-10 border-2 border-background shadow-sm">
                     <AvatarImage src={c.otherUser?.imageUrl} />
-                    <AvatarFallback>{c.name.slice(0, 2).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback className="text-sm font-medium">{c.name.slice(0, 2).toUpperCase()}</AvatarFallback>
                   </Avatar>
                   <span className="truncate font-medium">{c.name}</span>
                 </button>
@@ -85,7 +85,7 @@ export function ForwardModal({
           </div>
         </ScrollArea>
         {targetConversations.length === 0 && (
-          <p className="py-4 text-center text-sm text-muted-foreground">
+          <p className="rounded-xl bg-muted/30 py-8 text-center text-sm text-muted-foreground">
             No other conversations to forward to
           </p>
         )}

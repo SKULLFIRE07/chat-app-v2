@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatTimestamp } from "@/lib/formatTimestamp";
+import { formatTimestamp, formatDayLabel } from "@/lib/formatTimestamp";
 import { ChevronDown, Trash2, Pencil, Forward } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ForwardModal } from "./ForwardModal";
@@ -43,7 +43,7 @@ function MessageContextMenu({
   };
   return (
     <div
-      className="fixed z-50 flex flex-col gap-1 rounded-lg border bg-background p-2 shadow-lg"
+      className="fixed z-50 flex flex-col gap-1 rounded-xl border border-border/80 bg-popover p-2.5 shadow-xl"
       style={{ left: x, top: y }}
       onClick={(e) => e.stopPropagation()}
     >
@@ -196,19 +196,22 @@ export function MessageList({
 
   if (isLoading) {
     return (
-      <div className="flex flex-1 flex-col gap-4 p-4">
-        {[1, 2, 3, 4, 5].map((i) => (
+      <div className="flex flex-1 flex-col gap-6 p-6">
+        <div className="flex justify-center py-2">
+          <Skeleton className="h-5 w-24 rounded-full" />
+        </div>
+        {[1, 2, 3, 4, 5, 6, 7].map((i) => (
           <div
             key={i}
             className={cn(
-              "flex gap-3",
+              "flex gap-4",
               i % 2 === 0 && "flex-row-reverse"
             )}
           >
-            <Skeleton className="size-8 shrink-0 rounded-full" />
-            <div className="flex flex-1 flex-col gap-2">
-              <Skeleton className="h-12 w-3/4 rounded-2xl" />
-              <Skeleton className="h-4 w-16" />
+            <Skeleton className="size-10 shrink-0 rounded-full" />
+            <div className={cn("flex flex-1 flex-col gap-2", i % 2 === 0 && "items-end")}>
+              <Skeleton className={cn("h-14 rounded-2xl", i % 2 === 0 ? "w-2/3" : "w-3/4")} />
+              <Skeleton className="h-3 w-20" />
             </div>
           </div>
         ))}
@@ -221,14 +224,37 @@ export function MessageList({
   if (!messages || messages.length === 0) {
     if (!showSearchResults) {
       return (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
-          <p className="text-muted-foreground">No messages yet</p>
-          <p className="text-sm text-muted-foreground">
-            Send a message to start the conversation
-          </p>
+        <div className="flex flex-1 flex-col items-center justify-center gap-6 p-12 text-center">
+          <div className="rounded-full bg-muted p-6">
+            <svg className="size-12 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+          </div>
+          <div className="space-y-1">
+            <p className="text-lg font-medium text-foreground">No messages yet</p>
+            <p className="max-w-xs text-sm text-muted-foreground">
+              Send a message below to start the conversation
+            </p>
+          </div>
         </div>
       );
     }
+  }
+
+  function groupMessagesWithDaySeparators(
+    msgs: typeof messages
+  ): Array<{ type: "separator"; label: string } | { type: "message"; message: (typeof messages)[0] }> {
+    const result: Array<{ type: "separator"; label: string } | { type: "message"; message: (typeof messages)[0] }> = [];
+    let lastDay = "";
+    for (const m of msgs) {
+      const dayKey = new Date(m.createdAt).toDateString();
+      if (dayKey !== lastDay) {
+        lastDay = dayKey;
+        result.push({ type: "separator", label: formatDayLabel(m.createdAt) });
+      }
+      result.push({ type: "message", message: m });
+    }
+    return result;
   }
 
   return (
@@ -237,7 +263,7 @@ export function MessageList({
         ref={viewportRef}
         className="h-full overflow-y-auto overflow-x-hidden"
       >
-        <div className="flex flex-col gap-4 p-4">
+        <div className="flex flex-col gap-5 px-4 py-6">
           {showSearchResults ? (
             <>
               <p className="text-xs font-medium text-muted-foreground">
@@ -279,44 +305,52 @@ export function MessageList({
             </>
           ) : (
             <>
-          {messages.map((m: {
-            _id: Id<"messages">;
-            content: string;
-            senderName: string;
-            senderImageUrl?: string;
-            createdAt: number;
-            deleted: boolean;
-            senderId: Id<"users">;
-            editedAt?: number;
-            readStatus?: { delivered: boolean; seen: boolean };
-          }) => (
-            <MessageBubble
-              key={m._id}
-              message={m}
-              isOwn={m.senderId === currentUser?._id}
-              reactions={reactionsMap?.[m._id] ?? []}
-              conversationId={conversationId}
-              reactionsEnabled
-              isEditing={editingMessageId === m._id}
-              onCancelEdit={() => setEditingMessageId(null)}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                if (m.deleted) return;
-                setReactionMenu({
-                  x: e.clientX,
-                  y: e.clientY,
-                  messageId: m._id,
-                  messageContent: m.content,
-                  isOwn: m.senderId === currentUser?._id,
-                  deleted: m.deleted,
-                });
-              }}
-              onForward={() =>
-                setForwardModal({ messageId: m._id, messageContent: m.content })
-              }
-              onEditRequest={() => setEditingMessageId(m._id)}
-            />
-          ))}
+          {groupMessagesWithDaySeparators(messages).map((item) =>
+            item.type === "separator" ? (
+              <div
+                key={item.label}
+                className="flex items-center gap-3 py-2"
+              >
+                <div className="flex-1 border-t border-border/80" />
+                <span className="shrink-0 px-3 text-xs font-medium text-muted-foreground">
+                  {item.label}
+                </span>
+                <div className="flex-1 border-t border-border/80" />
+              </div>
+            ) : (
+              (() => {
+                const m = item.message;
+                return (
+                  <MessageBubble
+                    key={m._id}
+                    message={m}
+                    isOwn={m.senderId === currentUser?._id}
+                    reactions={reactionsMap?.[m._id] ?? []}
+                    conversationId={conversationId}
+                    reactionsEnabled
+                    isEditing={editingMessageId === m._id}
+                    onCancelEdit={() => setEditingMessageId(null)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      if (m.deleted) return;
+                      setReactionMenu({
+                        x: e.clientX,
+                        y: e.clientY,
+                        messageId: m._id,
+                        messageContent: m.content,
+                        isOwn: m.senderId === currentUser?._id,
+                        deleted: m.deleted,
+                      });
+                    }}
+                    onForward={() =>
+                      setForwardModal({ messageId: m._id, messageContent: m.content })
+                    }
+                    onEditRequest={() => setEditingMessageId(m._id)}
+                  />
+                );
+              })()
+            )
+          )}
             </>
           )}
           <div ref={bottomRef} />
@@ -352,14 +386,14 @@ export function MessageList({
         />
       )}
       {showNewMessagesButton && (
-        <div className="absolute bottom-20 left-1/2 -translate-x-1/2">
+        <div className="absolute bottom-24 left-1/2 -translate-x-1/2">
           <Button
             size="sm"
             variant="secondary"
             onClick={scrollToBottom}
-            className="shadow-md"
+            className="rounded-full shadow-lg"
           >
-            <ChevronDown className="mr-1 size-4" />
+            <ChevronDown className="mr-1.5 size-4" />
             New messages
           </Button>
         </div>
@@ -441,24 +475,24 @@ function MessageBubble({
   return (
     <div
       className={cn(
-        "group flex gap-3",
+        "group flex gap-4",
         isOwn && "flex-row-reverse"
       )}
       onContextMenu={!message.deleted && onContextMenu ? onContextMenu : undefined}
     >
-      <Avatar size="sm" className="size-8 shrink-0">
+      <Avatar size="sm" className="size-10 shrink-0 border-2 border-background shadow-sm">
         <AvatarImage src={message.senderImageUrl} alt={message.senderName} />
         <AvatarFallback>{message.senderName.slice(0, 2).toUpperCase()}</AvatarFallback>
       </Avatar>
       <div
         className={cn(
-          "flex max-w-[75%] flex-col gap-0.5",
+          "flex max-w-[70%] flex-col gap-1",
           isOwn && "items-end"
         )}
       >
         <div
           className={cn(
-            "rounded-2xl px-4 py-2",
+            "rounded-2xl px-4 py-2.5 shadow-sm",
             isOwn
               ? "bg-primary text-primary-foreground"
               : "bg-muted"
@@ -496,8 +530,8 @@ function MessageBubble({
           ) : (
             <p
               className={cn(
-                "text-sm whitespace-pre-wrap break-words",
-                message.deleted && "italic"
+                "text-[15px] leading-relaxed whitespace-pre-wrap break-words",
+                message.deleted && "italic text-muted-foreground"
               )}
             >
               {message.content}
@@ -511,10 +545,11 @@ function MessageBubble({
                 <button
                   key={r.emoji}
                   type="button"
-                  onClick={() =>
-                    !message.deleted &&
-                    toggleReaction({ messageId: message._id, emoji: r.emoji })
-                  }
+                  onClick={() => {
+                    if (message.deleted) return;
+                    const args = { messageId: message._id, emoji: r.emoji };
+                    (toggleReaction as (a: typeof args) => void)(args);
+                  }}
                   disabled={message.deleted}
                   className={cn(
                     "rounded-full px-1.5 py-0.5 text-xs transition-colors",

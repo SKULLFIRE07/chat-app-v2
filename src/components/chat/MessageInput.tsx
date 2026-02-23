@@ -72,9 +72,9 @@ export function MessageInput({ conversationId }: MessageInputProps) {
   };
 
   return (
-    <div className="shrink-0 border-t p-3">
+    <div className="shrink-0 border-t border-border/80 bg-background px-4 py-4">
       {error && (
-        <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-destructive/10 px-4 py-2.5 text-sm text-destructive">
           <span>{error}</span>
           <Button
             variant="outline"
@@ -87,15 +87,20 @@ export function MessageInput({ conversationId }: MessageInputProps) {
           </Button>
         </div>
       )}
-      <form onSubmit={handleSubmit} className="flex gap-2">
+      <form onSubmit={handleSubmit} className="flex gap-3">
         <Input
           value={content}
           onChange={handleChange}
           placeholder="Type a message..."
-          className="flex-1"
+          className="min-h-11 flex-1 rounded-full border-border/80 bg-muted/50 px-5 text-base placeholder:text-muted-foreground focus-visible:ring-2"
           autoComplete="off"
         />
-        <Button type="submit" size="icon" disabled={!content.trim()}>
+        <Button
+          type="submit"
+          size="icon"
+          disabled={!content.trim()}
+          className="h-11 w-11 shrink-0 rounded-full"
+        >
           <Send className="size-4" aria-label="Send" />
         </Button>
       </form>
