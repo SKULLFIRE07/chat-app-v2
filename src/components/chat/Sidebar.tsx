@@ -70,7 +70,7 @@ export function Sidebar({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-border/80 p-4">
+      <div className="border-b border-border/80 bg-background/95 p-4 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <h2 className="mb-4 text-xl font-bold tracking-tight">Chat</h2>
         <CreateGroupModal
           users={users ?? []}
@@ -181,8 +181,8 @@ function ConversationItem({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-4 rounded-xl px-4 py-3 text-left transition-all hover:bg-accent",
-        isSelected && "bg-accent font-medium"
+        "flex w-full items-center gap-4 rounded-xl px-4 py-3 text-left transition-all duration-200 hover:bg-accent hover:shadow-sm active:scale-[0.99]",
+        isSelected && "bg-accent font-medium shadow-sm"
       )}
     >
       <div className="relative shrink-0">
@@ -236,7 +236,7 @@ function UserItem({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-4 rounded-xl px-4 py-3 text-left transition-all hover:bg-accent"
+      className="flex w-full items-center gap-4 rounded-xl px-4 py-3 text-left transition-all duration-200 hover:bg-accent hover:shadow-sm active:scale-[0.99]"
     >
       <div className="relative shrink-0">
         <Avatar size="sm" className="size-11 border-2 border-background shadow-sm">

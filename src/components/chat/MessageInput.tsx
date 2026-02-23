@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -18,6 +18,12 @@ export function MessageInput({ conversationId }: MessageInputProps) {
   const sendMessage = useMutation(api.messages.send);
   const setTyping = useMutation(api.typing.setTyping);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, [conversationId]);
 
   const clearTyping = useCallback(() => {
     setTyping({ conversationId, isTyping: false });
@@ -89,6 +95,7 @@ export function MessageInput({ conversationId }: MessageInputProps) {
       )}
       <form onSubmit={handleSubmit} className="flex gap-3">
         <Input
+          ref={inputRef}
           value={content}
           onChange={handleChange}
           placeholder="Type a message..."

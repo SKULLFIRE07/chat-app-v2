@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -8,6 +8,7 @@ import { UserButton } from "@clerk/nextjs";
 import { Sidebar } from "@/components/chat/Sidebar";
 import { ChatArea } from "@/components/chat/ChatArea";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Menu, ArrowLeft } from "lucide-react";
 import { formatRelativeTime } from "@/lib/formatTimestamp";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,21 @@ export default function ChatPage() {
     Id<"conversations"> | null
   >(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const openSidebar = useCallback(() => setSidebarOpen(true), []);
+  const closeSidebar = useCallback(() => setSidebarOpen(false), []);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeSidebar();
+      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+        e.preventDefault();
+        openSidebar();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [openSidebar, closeSidebar]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-muted/30">
@@ -28,7 +44,10 @@ export default function ChatPage() {
       />
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 border-r border-border/80 bg-background shadow-sm transition-transform md:relative md:z-auto md:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 w-72 border-r border-border/80 bg-background shadow-xl transition-transform duration-300 ease-out md:relative md:z-auto md:shadow-lg",
+          sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
+        )}
       >
         <Sidebar
           selectedConversationId={selectedConversationId}
@@ -39,7 +58,7 @@ export default function ChatPage() {
 
       <main className="flex flex-1 flex-col min-w-0">
         {/* Header: back (mobile) | menu toggle | chat title | user */}
-        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-border/80 bg-background px-4 shadow-sm">
+        <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border/80 bg-background/95 px-4 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/80">
           <Button
             variant="ghost"
             size="icon"
@@ -71,17 +90,20 @@ export default function ChatPage() {
             </div>
           )}
 
+          <ThemeToggle className="shrink-0" />
           <UserButton afterSignOutUrl="/" />
         </header>
 
         <div className="flex-1 overflow-hidden">
           {selectedConversationId ? (
-            <ChatArea
-              conversationId={selectedConversationId}
-              onBack={() => setSelectedConversationId(null)}
-            />
+            <div className="h-full animate-in fade-in-0 duration-300">
+              <ChatArea
+                conversationId={selectedConversationId}
+                onBack={() => setSelectedConversationId(null)}
+              />
+            </div>
           ) : (
-            <EmptyChatState onStartChat={() => setSidebarOpen(true)} />
+            <EmptyChatState onStartChat={openSidebar} />
           )}
         </div>
       </main>
@@ -135,21 +157,24 @@ function ChatHeader({
 
 function EmptyChatState({ onStartChat }: { onStartChat: () => void }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-8 p-12 text-center">
-      <div className="rounded-full bg-muted p-8">
-        <svg className="size-16 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z" />
-        </svg>
-      </div>
-      <div className="space-y-2">
-        <h2 className="text-xl font-semibold">Select a conversation</h2>
-        <p className="max-w-sm text-sm text-muted-foreground">
-          Choose a contact from the sidebar or start a new conversation
+    <div className="flex h-full flex-col items-center justify-center gap-10 p-12 text-center">
+      <div className="rounded-2xl bg-gradient-to-br from-primary/10 via-muted/50 to-primary/5 p-12 shadow-lg ring-1 ring-border/50 transition-transform hover:scale-[1.02]">
+        <div className="mx-auto mb-4 flex size-20 items-center justify-center rounded-2xl bg-primary/10">
+          <svg className="size-10 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} aria-hidden>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
+          </svg>
+        </div>
+        <h2 className="text-2xl font-bold tracking-tight">Welcome to Chat</h2>
+        <p className="mt-2 max-w-sm text-muted-foreground">
+          Choose a contact from the sidebar or start a new group chat to begin
         </p>
       </div>
-      <Button variant="outline" size="lg" onClick={onStartChat} className="md:hidden rounded-full">
-        Open conversations
-      </Button>
+      <div className="flex flex-col gap-2 text-sm text-muted-foreground">
+        <p>Try searching for a user or browse recent conversations</p>
+        <Button variant="outline" size="lg" onClick={onStartChat} className="rounded-full shadow-md md:hidden">
+          Open conversations
+        </Button>
+      </div>
     </div>
   );
 }

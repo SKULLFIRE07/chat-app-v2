@@ -100,6 +100,7 @@ export function MessageList({
   searchResults,
 }: MessageListProps) {
   const data = useQuery(api.messages.list, { conversationId, limit: 50 });
+  const conversation = useQuery(api.conversations.getConversation, { conversationId });
   const reactionsMap = useQuery(api.reactions.getByConversation, { conversationId }) ?? {};
   const messages = data?.messages ?? [];
   const isLoading = data === undefined;
@@ -282,6 +283,7 @@ export function MessageList({
                     editedAt: m.editedAt,
                   }}
                   isOwn={m.senderId === currentUser?._id}
+                  isGroup={conversation?.isGroup ?? false}
                   reactions={reactionsMap?.[m._id] ?? []}
                   conversationId={conversationId}
                   reactionsEnabled
@@ -327,6 +329,7 @@ export function MessageList({
                     key={m._id}
                     message={m}
                     isOwn={m.senderId === currentUser?._id}
+                    isGroup={conversation?.isGroup ?? false}
                     reactions={reactionsMap?.[m._id] ?? []}
                     conversationId={conversationId}
                     reactionsEnabled
@@ -407,6 +410,7 @@ export function MessageList({
 function MessageBubble({
   message,
   isOwn,
+  isGroup = false,
   reactions,
   // conversationId, onForward, onEditRequest passed by parent for context menu
   reactionsEnabled = false,
@@ -426,6 +430,7 @@ function MessageBubble({
     readStatus?: { delivered: boolean; seen: boolean };
   };
   isOwn: boolean;
+  isGroup?: boolean;
   reactions: { emoji: string; count: number; hasReacted: boolean }[];
   conversationId?: Id<"conversations">;
   reactionsEnabled?: boolean;
@@ -475,14 +480,14 @@ function MessageBubble({
   return (
     <div
       className={cn(
-        "group flex gap-4",
+        "group flex gap-3 animate-in fade-in-0 slide-in-from-bottom-1 duration-300",
         isOwn && "flex-row-reverse"
       )}
       onContextMenu={!message.deleted && onContextMenu ? onContextMenu : undefined}
     >
-      <Avatar size="sm" className="size-10 shrink-0 border-2 border-background shadow-sm">
+      <Avatar size="sm" className={cn("size-10 shrink-0 border-2 border-background shadow-md", isGroup ? "opacity-100" : "opacity-100")}>
         <AvatarImage src={message.senderImageUrl} alt={message.senderName} />
-        <AvatarFallback>{message.senderName.slice(0, 2).toUpperCase()}</AvatarFallback>
+        <AvatarFallback>{message.senderName?.slice(0, 2).toUpperCase() ?? "?"}</AvatarFallback>
       </Avatar>
       <div
         className={cn(
@@ -490,12 +495,15 @@ function MessageBubble({
           isOwn && "items-end"
         )}
       >
+        {isGroup && !isOwn && (
+          <span className="px-1 text-xs font-medium text-muted-foreground">{message.senderName}</span>
+        )}
         <div
           className={cn(
-            "rounded-2xl px-4 py-2.5 shadow-sm",
+            "rounded-2xl px-4 py-2.5 shadow-md transition-shadow hover:shadow-lg",
             isOwn
-              ? "bg-primary text-primary-foreground"
-              : "bg-muted"
+              ? "rounded-br-md bg-primary text-primary-foreground"
+              : "rounded-bl-md bg-muted"
           )}
         >
           {isEditing && isOwn && !message.deleted ? (
