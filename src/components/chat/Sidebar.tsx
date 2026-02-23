@@ -1,0 +1,221 @@
+"use client";
+
+import { useState, useMemo } from "react";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { formatTimestamp } from "@/lib/formatTimestamp";
+import { Search } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+type SidebarProps = {
+  selectedConversationId: Id<"conversations"> | null;
+  onSelectConversation: (id: Id<"conversations">) => void;
+  onCloseSidebar?: () => void;
+};
+
+export function Sidebar({
+  selectedConversationId,
+  onSelectConversation,
+  onCloseSidebar,
+}: SidebarProps) {
+  const [search, setSearch] = useState("");
+  const conversations = useQuery(api.conversations.getConversations);
+  const users = useQuery(api.users.getAllExceptCurrent);
+  const getOrCreateConversation = useMutation(
+    api.conversations.getOrCreateConversation
+  );
+  const onlineUserIds = useQuery(api.presence.getOnlineUserIds) ?? [];
+
+  const filteredUsers = useMemo(() => {
+    if (!users) return [];
+    const q = search.trim().toLowerCase();
+    if (!q) return users;
+    return users.filter((u: { name: string }) => u.name.toLowerCase().includes(q));
+  }, [users, search]);
+
+  const filteredConversations = useMemo(() => {
+    if (!conversations) return [];
+    const q = search.trim().toLowerCase();
+    if (!q) return conversations;
+    return conversations.filter((c: { otherUser: { name: string } }) =>
+      c.otherUser.name.toLowerCase().includes(q)
+    );
+  }, [conversations, search]);
+
+  const handleSelectUser = async (userId: Id<"users">) => {
+    try {
+      const conversationId = await getOrCreateConversation({ otherUserId: userId });
+      onSelectConversation(conversationId);
+      onCloseSidebar?.();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleSelectConversation = (conversationId: Id<"conversations">) => {
+    onSelectConversation(conversationId);
+    onCloseSidebar?.();
+  };
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="border-b p-3">
+        <h2 className="mb-3 text-lg font-semibold">Chat</h2>
+        <div className="relative">
+          <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search users..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-8"
+          />
+        </div>
+      </div>
+
+      <ScrollArea className="flex-1">
+        <div className="space-y-1 p-2">
+          {filteredConversations.length > 0 && (
+            <>
+              <p className="mb-2 px-2 text-xs font-medium text-muted-foreground">
+                Recent
+              </p>
+              {filteredConversations.map((c: {
+                conversationId: Id<"conversations">;
+                otherUser: { _id: Id<"users">; name: string; imageUrl?: string };
+                lastMessage: { content: string; createdAt: number } | null;
+                unreadCount: number;
+                updatedAt: number;
+              }) => (
+                <ConversationItem
+                  key={c.conversationId}
+                  otherUser={c.otherUser}
+                  lastMessage={c.lastMessage}
+                  unreadCount={c.unreadCount}
+                  isSelected={selectedConversationId === c.conversationId}
+                  onClick={() => handleSelectConversation(c.conversationId)}
+                  isOnline={onlineUserIds.includes(c.otherUser._id)}
+                />
+              ))}
+            </>
+          )}
+
+          <p className="mb-2 mt-4 px-2 text-xs font-medium text-muted-foreground">
+            {search ? "Search results" : "All users"}
+          </p>
+
+          {filteredUsers.length === 0 ? (
+            <div className="py-8 text-center text-sm text-muted-foreground">
+              {search ? "No users found" : "No other users yet"}
+            </div>
+          ) : (
+            filteredUsers.map((u: { _id: Id<"users">; name: string; imageUrl?: string }) => (
+              <UserItem
+                key={u._id}
+                user={u}
+                isOnline={onlineUserIds.includes(u._id)}
+                onClick={() => handleSelectUser(u._id)}
+              />
+            ))
+          )}
+        </div>
+      </ScrollArea>
+    </div>
+  );
+}
+
+function ConversationItem({
+  otherUser,
+  lastMessage,
+  unreadCount,
+  isSelected,
+  onClick,
+  isOnline,
+}: {
+  otherUser: { _id: Id<"users">; name: string; imageUrl?: string };
+  lastMessage: { content: string; createdAt: number } | null;
+  unreadCount: number;
+  isSelected: boolean;
+  onClick: () => void;
+  isOnline: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-accent",
+        isSelected && "bg-accent"
+      )}
+    >
+      <div className="relative shrink-0">
+        <Avatar size="sm" className="size-10">
+          <AvatarImage src={otherUser.imageUrl} alt={otherUser.name} />
+          <AvatarFallback>{otherUser.name.slice(0, 2).toUpperCase()}</AvatarFallback>
+        </Avatar>
+        {isOnline && (
+          <span
+            className="absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-background bg-green-500"
+            aria-label="Online"
+          />
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-1">
+          <span className="truncate font-medium">{otherUser.name}</span>
+          {lastMessage && (
+            <span className="shrink-0 text-xs text-muted-foreground">
+              {formatTimestamp(lastMessage.createdAt)}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center justify-between gap-1">
+          <span className="truncate text-sm text-muted-foreground">
+            {lastMessage?.content ?? "No messages yet"}
+          </span>
+          {unreadCount > 0 && (
+            <Badge variant="default" className="h-5 min-w-5 px-1.5 text-xs">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </Badge>
+          )}
+        </div>
+      </div>
+    </button>
+  );
+}
+
+function UserItem({
+  user,
+  isOnline,
+  onClick,
+}: {
+  user: { _id: Id<"users">; name: string; imageUrl?: string };
+  isOnline: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-accent"
+    >
+      <div className="relative shrink-0">
+        <Avatar size="sm" className="size-10">
+          <AvatarImage src={user.imageUrl} alt={user.name} />
+          <AvatarFallback>{user.name.slice(0, 2).toUpperCase()}</AvatarFallback>
+        </Avatar>
+        {isOnline && (
+          <span
+            className="absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-background bg-green-500"
+            aria-label="Online"
+          />
+        )}
+      </div>
+      <span className="truncate font-medium">{user.name}</span>
+    </button>
+  );
+}

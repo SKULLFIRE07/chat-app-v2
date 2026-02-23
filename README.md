@@ -1,36 +1,112 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Real-time Chat App
 
-## Getting Started
+Production-ready real-time chat built with Next.js, Convex, Clerk, and Tailwind CSS.
 
-First, run the development server:
+## Features
+
+- **Authentication** – Clerk sign up / login / logout, user profiles stored in Convex
+- **User List & Search** – Sidebar with all users, live search filter
+- **Real-time Messaging** – Convex subscriptions for live updates
+- **Smart Timestamps** – Today (time), this year (date + time), older (date + year + time)
+- **Empty States** – No conversations, no messages, no search results
+- **Responsive Layout** – Desktop sidebar + chat; mobile list → full-screen chat with back button
+- **Online/Offline Status** – Green dot when user is active
+- **Typing Indicator** – "User is typing..." with 2s auto-stop
+- **Unread Badge** – Per conversation, cleared when opened
+- **Smart Auto Scroll** – Auto scroll on new message; "New messages" button when scrolled up
+
+## Tech Stack
+
+- **Next.js 16** (App Router)
+- **TypeScript**
+- **Convex** (database + realtime)
+- **Clerk** (authentication)
+- **Tailwind CSS + shadcn/ui**
+
+## Setup
+
+### 1. Install dependencies
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Configure Clerk
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Create an account at [clerk.com](https://clerk.com)
+2. Create an application and copy API keys
+3. In Clerk Dashboard → JWT Templates → create **Convex** template (name must be `convex`)
+4. Copy the **Issuer URL** (Clerk Frontend API URL)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 3. Configure Convex
 
-## Learn More
+1. Create an account at [convex.dev](https://convex.dev)
+2. Run:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npx convex dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+3. Follow prompts to create/link a Convex project
+4. In Convex Dashboard → Settings → Environment Variables, add:
+   - `CLERK_JWT_ISSUER_DOMAIN` = your Clerk Issuer URL
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 4. Environment variables
 
-## Deploy on Vercel
+Create `.env.local`:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```env
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
+CLERK_SECRET_KEY=sk_test_...
+NEXT_PUBLIC_CONVEX_URL=https://xxx.convex.cloud
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 5. Run the app
+
+```bash
+# Start Convex dev server (generates types, syncs schema)
+npx convex dev
+
+# In another terminal, start Next.js
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). Sign up, then open another browser/incognito to test 1:1 chat.
+
+> **Note:** Run `npx convex dev` first to generate Convex types. The build uses stub types if you haven't run it yet; real types are generated when you connect to a Convex project.
+
+## Project Structure
+
+```
+chat-app/
+├── convex/
+│   ├── schema.ts           # Convex schema
+│   ├── auth.config.ts      # Clerk auth config
+│   ├── users.ts
+│   ├── conversations.ts
+│   ├── messages.ts
+│   ├── presence.ts
+│   ├── typing.ts
+│   └── conversationParticipants.ts
+├── src/
+│   ├── app/
+│   │   ├── chat/           # Main chat UI
+│   │   ├── sign-in/
+│   │   ├── sign-up/
+│   │   └── layout.tsx
+│   ├── components/
+│   │   ├── chat/           # Chat components
+│   │   ├── providers/
+│   │   └── ui/             # shadcn components
+│   ├── lib/
+│   └── middleware.ts
+└── README.md
+```
+
+## Optional Enhancements
+
+- Soft delete messages (schema supports it)
+- Emoji reactions
+- Group chat
+- Loading skeletons
+- Error handling with retry
